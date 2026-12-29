@@ -1,6 +1,6 @@
-# NextStep *(working title)*
+# Pfad `/pfaːt/`
 
-A personal goal-coaching agent for **macOS and iOS**, powered by **Pi Durable** (`@earendil-works/pi-durable`) running on a **Fly.io Sprite**.
+*German for "path"* — a personal goal-coaching agent for **macOS and iOS**, powered by **Pi Durable** (`@earendil-works/pi-durable`) running on a **Fly.io Sprite**.
 
 Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
 
@@ -10,7 +10,7 @@ Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
 
 Big goals (learning piano, running a marathon, picking up a new skill) usually fail because static plans feel overwhelming and punish you the moment you have an off day.
 
-**NextStep** turns any long-term goal into an adaptive, guided path—inspired by game progression systems, but designed as a clean, everyday personal tool rather than a game.
+**Pfad** turns any long-term goal into an adaptive, guided path—inspired by game progression systems, but designed as a clean, everyday personal tool rather than a game.
 
 ### Core Mechanics
 1. **Next-step focus** — Only surface the 1–3 actionable steps for today, never an intimidating multi-month checklist.
