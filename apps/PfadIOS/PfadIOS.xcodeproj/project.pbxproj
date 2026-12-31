@@ -1,0 +1,398 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		18075F29CB0E6F0F4DFA19B3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5E90075E8AB8CBDFD2DAEB /* Models.swift */; };
+		275870B413CFD769CF453EB6 /* ProgressViewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5D0F4733E9B64DDE6E55DD /* ProgressViewScreen.swift */; };
+		2F7842D626A7DAAD5885C5DE /* CheckinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C056D85164F3F86101843971 /* CheckinView.swift */; };
+		805683B35746BD6E9161B182 /* PfadViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA86657D1640612A88C0C92D /* PfadViewModel.swift */; };
+		80862E0233E730CE769F86CE /* PushToTalkDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F92B60C6B86AFEAEDB7FA96 /* PushToTalkDock.swift */; };
+		9E3C4EBF38917B56E5B03BED /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C6D3A3E509AC8C43ACD44EC0 /* Assets.xcassets */; };
+		A7C8B4D0673BFC41DEFF5A41 /* PfadAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B48D6F8E6BE65DDDAA3CA40D /* PfadAPI.swift */; };
+		AF27E6B91C2B398AF500F4D8 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3255313D88FAE0C1241B8313 /* KeychainStore.swift */; };
+		B2DD5C328BF2360EBE6EBB1F /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39AD3D0F780BD5EDF35C3A16 /* AudioRecorder.swift */; };
+		B702DE8839F99F8867BF3789 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1BDBE6BB74B0AE2C87E889 /* TodayView.swift */; };
+		C810EA5759CB99A17F54F297 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC742C98874F6E2A842A999 /* SettingsSheet.swift */; };
+		CF5A169D33DA75D500259984 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10816B0D87FE04B73ADB5D5 /* Theme.swift */; };
+		D367420311478CF8AA969BFF /* PfadIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826A8BF1EA5999AAEF047A81 /* PfadIOSApp.swift */; };
+		E11B69115483C2A51CEBA3C1 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 323EADA440E8079FF373A347 /* Haptics.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0D5D0F4733E9B64DDE6E55DD /* ProgressViewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressViewScreen.swift; sourceTree = "<group>"; };
+		0F92B60C6B86AFEAEDB7FA96 /* PushToTalkDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushToTalkDock.swift; sourceTree = "<group>"; };
+		251B1FFE41C169274FD0A936 /* Pfad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pfad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		323EADA440E8079FF373A347 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		3255313D88FAE0C1241B8313 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		39AD3D0F780BD5EDF35C3A16 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
+		3CC742C98874F6E2A842A999 /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
+		7F5E90075E8AB8CBDFD2DAEB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		826A8BF1EA5999AAEF047A81 /* PfadIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PfadIOSApp.swift; sourceTree = "<group>"; };
+		B48D6F8E6BE65DDDAA3CA40D /* PfadAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PfadAPI.swift; sourceTree = "<group>"; };
+		C056D85164F3F86101843971 /* CheckinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckinView.swift; sourceTree = "<group>"; };
+		C6D3A3E509AC8C43ACD44EC0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DA86657D1640612A88C0C92D /* PfadViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PfadViewModel.swift; sourceTree = "<group>"; };
+		DF1BDBE6BB74B0AE2C87E889 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		F10816B0D87FE04B73ADB5D5 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2AEC76053A42F991FC6CE904 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C6D3A3E509AC8C43ACD44EC0 /* Assets.xcassets */,
+			);
+			name = Resources;
+			path = Sources/Resources;
+			sourceTree = "<group>";
+		};
+		845C14920571B2CB1CD7AF4D /* PfadIOS */ = {
+			isa = PBXGroup;
+			children = (
+				39AD3D0F780BD5EDF35C3A16 /* AudioRecorder.swift */,
+				323EADA440E8079FF373A347 /* Haptics.swift */,
+				3255313D88FAE0C1241B8313 /* KeychainStore.swift */,
+				7F5E90075E8AB8CBDFD2DAEB /* Models.swift */,
+				B48D6F8E6BE65DDDAA3CA40D /* PfadAPI.swift */,
+				826A8BF1EA5999AAEF047A81 /* PfadIOSApp.swift */,
+				DA86657D1640612A88C0C92D /* PfadViewModel.swift */,
+				F10816B0D87FE04B73ADB5D5 /* Theme.swift */,
+				E987457C02787EA5EC3A2C93 /* Views */,
+			);
+			name = PfadIOS;
+			path = Sources/PfadIOS;
+			sourceTree = "<group>";
+		};
+		C5C29247720B3206A804C388 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				251B1FFE41C169274FD0A936 /* Pfad.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E987457C02787EA5EC3A2C93 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C056D85164F3F86101843971 /* CheckinView.swift */,
+				0D5D0F4733E9B64DDE6E55DD /* ProgressViewScreen.swift */,
+				0F92B60C6B86AFEAEDB7FA96 /* PushToTalkDock.swift */,
+				3CC742C98874F6E2A842A999 /* SettingsSheet.swift */,
+				DF1BDBE6BB74B0AE2C87E889 /* TodayView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		F2161D1B03C5EFF717F1E62A = {
+			isa = PBXGroup;
+			children = (
+				845C14920571B2CB1CD7AF4D /* PfadIOS */,
+				2AEC76053A42F991FC6CE904 /* Resources */,
+				C5C29247720B3206A804C388 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8E83A477FFFA0FB7F9211B1C /* PfadIOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 133A5C92774B6DD842845089 /* Build configuration list for PBXNativeTarget "PfadIOS" */;
+			buildPhases = (
+				1564219F9AB8C96626B61006 /* Sources */,
+				519E337D5E90B73570086E1B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PfadIOS;
+			packageProductDependencies = (
+			);
+			productName = PfadIOS;
+			productReference = 251B1FFE41C169274FD0A936 /* Pfad.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		73C949DA09F3EA1D6816E1CB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					8E83A477FFFA0FB7F9211B1C = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 18E228DAA70BBE165C914F1C /* Build configuration list for PBXProject "PfadIOS" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F2161D1B03C5EFF717F1E62A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C5C29247720B3206A804C388 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8E83A477FFFA0FB7F9211B1C /* PfadIOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		519E337D5E90B73570086E1B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E3C4EBF38917B56E5B03BED /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1564219F9AB8C96626B61006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2DD5C328BF2360EBE6EBB1F /* AudioRecorder.swift in Sources */,
+				2F7842D626A7DAAD5885C5DE /* CheckinView.swift in Sources */,
+				E11B69115483C2A51CEBA3C1 /* Haptics.swift in Sources */,
+				AF27E6B91C2B398AF500F4D8 /* KeychainStore.swift in Sources */,
+				18075F29CB0E6F0F4DFA19B3 /* Models.swift in Sources */,
+				A7C8B4D0673BFC41DEFF5A41 /* PfadAPI.swift in Sources */,
+				D367420311478CF8AA969BFF /* PfadIOSApp.swift in Sources */,
+				805683B35746BD6E9161B182 /* PfadViewModel.swift in Sources */,
+				275870B413CFD769CF453EB6 /* ProgressViewScreen.swift in Sources */,
+				80862E0233E730CE769F86CE /* PushToTalkDock.swift in Sources */,
+				C810EA5759CB99A17F54F297 /* SettingsSheet.swift in Sources */,
+				CF5A169D33DA75D500259984 /* Theme.swift in Sources */,
+				B702DE8839F99F8867BF3789 /* TodayView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4F72C6BCE80D8296D7DC600C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 65GGHCKVK4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Pfad;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pfad uses your microphone for Push-to-Talk voice check-ins transcribed via Deepgram on your Sprite.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.pfad.ios;
+				PRODUCT_NAME = Pfad;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6D306C0E18FDC77047C10BFA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 65GGHCKVK4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Pfad;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pfad uses your microphone for Push-to-Talk voice check-ins transcribed via Deepgram on your Sprite.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.pfad.ios;
+				PRODUCT_NAME = Pfad;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		70AE1273118086B28F2ACEC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		951475483F2BE51A82D7C0F1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		133A5C92774B6DD842845089 /* Build configuration list for PBXNativeTarget "PfadIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4F72C6BCE80D8296D7DC600C /* Debug */,
+				6D306C0E18FDC77047C10BFA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		18E228DAA70BBE165C914F1C /* Build configuration list for PBXProject "PfadIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				70AE1273118086B28F2ACEC3 /* Debug */,
+				951475483F2BE51A82D7C0F1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 73C949DA09F3EA1D6816E1CB /* Project object */;
+}
