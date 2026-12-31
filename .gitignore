@@ -1,0 +1,17 @@
+# Local Sprite binding
+.sprite
+
+# Node / TypeScript
+node_modules/
+server/dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Swift / macOS build artifacts
+apps/PfadMac/.build/
+apps/PfadMac/.swiftpm/
+apps/PfadMac/Pfad.app/
+
+# macOS
+.DS_Store
