@@ -52,6 +52,12 @@ struct RootShellView: View {
         .sheet(isPresented: $vm.showSettingsSheet) {
             SettingsSheet(vm: vm)
         }
+        .sheet(isPresented: $vm.showGoalPlannerSheet) {
+            GoalPlannerSheet(vm: vm)
+        }
+        .sheet(item: $vm.shareSheetQuest) { quest in
+            ShareableCardSheet(vm: vm, quest: quest)
+        }
         .sheet(item: $vm.previewArtifact) { artifact in
             ArtifactPreviewSheet(
                 artifact: artifact,

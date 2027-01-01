@@ -90,12 +90,14 @@ final class VoiceRecorder {
     }
 
     func stopRecording() -> (data: Data, duration: TimeInterval)? {
-        let duration = elapsedSeconds
+        let duration = startedAt.map { Date().timeIntervalSince($0) } ?? elapsedSeconds
         meterTimer?.invalidate()
         meterTimer = nil
         recorder?.stop()
         recorder = nil
+        startedAt = nil
         isRecording = false
+        elapsedSeconds = 0
         audioLevel = 0
         recentLevels = Array(repeating: 0.12, count: 16)
         deactivateSession()

@@ -8,13 +8,26 @@ struct PushToTalkDock: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // XP Celebration Toast
+            // XP Celebration Toast (with quick Screenshot & Share action on quest completion)
             if let toast = vm.xpToast {
-                HStack(spacing: 8) {
+                HStack(spacing: 10) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(.teal)
                     Text(toast)
                         .font(.subheadline.weight(.semibold))
+                    if let completedQuest = vm.xpToastQuest {
+                        Button {
+                            vm.xpToast = nil
+                            vm.xpToastQuest = nil
+                            vm.openShareStudio(for: completedQuest)
+                        } label: {
+                            Label("Add Screenshot & Share", systemImage: "photo.badge.plus")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .buttonStyle(.glassProminent)
+                        .tint(.teal)
+                        .controlSize(.mini)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 9)
@@ -45,8 +58,11 @@ struct PushToTalkDock: View {
                             Image(systemName: "xmark")
                                 .font(.system(size: 14, weight: .semibold))
                                 .frame(width: 42, height: 42)
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
+                        .frame(width: 42, height: 42)
+                        .contentShape(Circle())
                         .glassEffect(.regular.interactive(), in: .circle)
                         .glassEffectID("ptt-cancel", in: glassNS)
                         .help("Cancel recording")
@@ -62,8 +78,11 @@ struct PushToTalkDock: View {
                             Image(systemName: vm.showQuickTextInput ? "keyboard.chevron.compact.down" : "keyboard")
                                 .font(.system(size: 15, weight: .medium))
                                 .frame(width: 44, height: 44)
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                         .glassEffect(
                             vm.showQuickTextInput
                                 ? .regular.tint(.teal.opacity(0.25)).interactive()
@@ -85,8 +104,11 @@ struct PushToTalkDock: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.orange)
                                 .frame(width: 44, height: 44)
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                         .glassEffect(.regular.tint(.orange.opacity(0.2)).interactive(), in: .circle)
                         .glassEffectID("ptt-stop", in: glassNS)
                         .help("Stop response")
@@ -94,26 +116,38 @@ struct PushToTalkDock: View {
                         Button {
                             Task {
                                 await vm.sendMessage(
-                                    "Today is a low-energy, hard day for me. Please log any partial effort kindly and adapt today's steps to be extra gentle (5–10 minutes max) so I keep momentum without guilt.",
+                                    "I'm feeling low-energy right now. Please log any partial effort kindly and adapt my next quests to be extra gentle so I keep momentum without guilt.",
                                     showOverlay: true
                                 )
                             }
                         } label: {
-                            Label("Hard Day", systemImage: "cloud.sun.fill")
+                            Label("Low Energy", systemImage: "cloud.sun.fill")
                                 .font(.subheadline.weight(.medium))
                                 .padding(.horizontal, 14)
                                 .frame(height: 44)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
+                        .contentShape(Capsule())
                         .glassEffect(.regular.interactive(), in: .capsule)
                         .glassEffectID("ptt-hardday", in: glassNS)
-                        .help("Lower friction for today without breaking momentum")
+                        .help("Lower friction on your next quest without breaking momentum")
                     }
                 }
             }
             .animation(.spring(duration: 0.35, bounce: 0.2), value: vm.recorder.isRecording)
             .animation(.spring(duration: 0.35, bounce: 0.2), value: vm.isTranscribing)
             .animation(.spring(duration: 0.35, bounce: 0.2), value: vm.live.busy)
+            .onChange(of: vm.recorder.isRecording) { _, isRecording in
+                if !isRecording {
+                    isPressingPTT = false
+                }
+            }
+            .onChange(of: vm.isTranscribing) { _, isTranscribing in
+                if isTranscribing {
+                    isPressingPTT = false
+                }
+            }
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 18)
@@ -124,7 +158,7 @@ struct PushToTalkDock: View {
     }
 
     private var pttMainCapsule: some View {
-        Group {
+        ZStack {
             if vm.recorder.isRecording {
                 HStack(spacing: 14) {
                     Circle()
@@ -144,7 +178,6 @@ struct PushToTalkDock: View {
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 52)
-                .glassEffect(.regular.tint(.red.opacity(0.28)).interactive(), in: .capsule)
             } else if vm.isTranscribing {
                 HStack(spacing: 10) {
                     ProgressView()
@@ -154,7 +187,6 @@ struct PushToTalkDock: View {
                 }
                 .padding(.horizontal, 22)
                 .frame(height: 52)
-                .glassEffect(.regular.tint(.teal.opacity(0.2)), in: .capsule)
             } else {
                 HStack(spacing: 10) {
                     Image(systemName: "mic.fill")
@@ -165,21 +197,30 @@ struct PushToTalkDock: View {
                 }
                 .padding(.horizontal, 24)
                 .frame(height: 52)
-                .glassEffect(.regular.tint(.teal.opacity(0.22)).interactive(), in: .capsule)
             }
         }
+        .contentShape(Capsule())
+        .glassEffect(
+            vm.recorder.isRecording
+                ? .regular.tint(.red.opacity(0.28)).interactive()
+                : (vm.isTranscribing
+                    ? .regular.tint(.teal.opacity(0.2))
+                    : .regular.tint(.teal.opacity(0.22)).interactive()),
+            in: .capsule
+        )
         .glassEffectID("ptt-main", in: glassNS)
         .scaleEffect(isPressingPTT ? 1.03 : 1.0)
-        .contentShape(Capsule())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
+                    guard !vm.isTranscribing else { return }
                     if !isPressingPTT {
                         isPressingPTT = true
                         vm.handlePushToTalkPressDown()
                     }
                 }
                 .onEnded { _ in
+                    guard isPressingPTT else { return }
                     isPressingPTT = false
                     vm.handlePushToTalkRelease()
                 }
@@ -189,7 +230,7 @@ struct PushToTalkDock: View {
 
     private var quickTextBar: some View {
         HStack(spacing: 10) {
-            TextField("Ask Pfad anything or log how today went…", text: $vm.draftMessage)
+            TextField("Ask Pfad anything or share progress on a quest…", text: $vm.draftMessage)
                 .textFieldStyle(.plain)
                 .focused($quickInputFocused)
                 .onSubmit {
@@ -264,6 +305,8 @@ struct PushToTalkDock: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -337,7 +380,9 @@ private struct WaveformBarsView: View {
 func prettyCoachTool(_ raw: String) -> String {
     switch raw {
     case "set_goal": return "Setting goal"
-    case "set_today_steps": return "Shaping today's steps"
+    case "set_today_steps", "set_quests": return "Shaping quest list"
+    case "add_quest": return "Adding quest"
+    case "update_quest": return "Updating quest"
     case "update_step_status": return "Logging progress"
     case "update_milestones": return "Updating milestones"
     case "create_artifact": return "Writing guide"

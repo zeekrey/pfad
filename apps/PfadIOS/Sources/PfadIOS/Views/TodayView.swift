@@ -5,7 +5,7 @@ struct ConnectorBannerView: View {
     let onRefresh: () -> Void
 
     private var restrictedConnectors: [ConnectorStatusDTO] {
-        [health.connectors.openrouter, health.connectors.deepgram].filter { $0.status == "restricted" }
+        health.connectors.allConnectors.filter { $0.status == "restricted" }
     }
 
     var body: some View {
@@ -49,31 +49,10 @@ struct ConnectorBannerView: View {
 struct TodayView: View {
     @Bindable var vm: PfadViewModel
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var customGoalInput = ""
     @State private var isCoachNoteExpanded = false
+    @State private var showAddQuestSheet = false
 
     private var isCompact: Bool { sizeClass == .compact }
-
-    private let starterGoals: [(title: String, subtitle: String, icon: String, prompt: String)] = [
-        (
-            "Learn Jazz Piano",
-            "Chord voicings & standards in 90 days",
-            "pianokeys.inverse",
-            "I want to learn jazz piano from scratch—playing basic standards with smooth chord voicings in 3 months. Please set my goal, milestones, today's first gentle steps, and a short starter chord guide."
-        ),
-        (
-            "Run a Half Marathon",
-            "12-week sustainable endurance build",
-            "figure.run",
-            "I want to train for my first half marathon over the next 12 weeks without burning out. Please set my goal, milestones, today's first steps, and a beginner pacing guide."
-        ),
-        (
-            "Daily Sketching",
-            "15-minute observational drawing practice",
-            "pencil.and.scribble",
-            "I want to build a calm 15-minute daily sketching habit to improve observational drawing. Please set my goal, milestones, today's steps, and a starter warm-up drill."
-        )
-    ]
 
     var body: some View {
         NavigationStack {
@@ -94,14 +73,18 @@ struct TodayView: View {
                             errorBanner(err)
                         }
 
-                        if vm.state.goal == nil && vm.state.todaySteps.isEmpty {
-                            onboardingSection
+                        if vm.state.goal == nil && vm.effectiveQuests.isEmpty {
+                            GoalPlannerCard(vm: vm)
                         } else {
                             if let note = vm.state.momentum.coachNote, !note.isEmpty {
                                 coachNoteCard(note)
                             }
 
-                            todayTasksSection
+                            nextUpSection
+
+                            if !vm.accomplishedQuests.isEmpty {
+                                recentlyAccomplishedSection
+                            }
 
                             if let active = vm.activeMilestone {
                                 horizonCard(active)
@@ -122,20 +105,37 @@ struct TodayView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if vm.state.goal != nil {
+                        Button {
+                            Haptics.impact(.light)
+                            vm.goalPlanError = nil
+                            vm.showGoalPlannerSheet = true
+                        } label: {
+                            Label("New Goal", systemImage: "plus")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(PfadTheme.ink)
+                        }
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     SettingsToolbarButton(status: vm.connectionStatus) {
                         vm.showSettingsSheet = true
                     }
                 }
             }
+            .sheet(isPresented: $showAddQuestSheet) {
+                QuestEditorSheet(vm: vm, existingQuest: nil)
+            }
         }
     }
 
-    // MARK: - Editorial Header
+    // MARK: - Editorial Header (Timeless, No Calendar Pressure)
 
     private var editorialHeader: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).uppercased())
+            Text(vm.state.goal == nil ? "YOUR PATH" : "NEXT UP")
                 .font(.system(size: 11, weight: .semibold))
                 .tracking(1.6)
                 .foregroundStyle(PfadTheme.gold)
@@ -154,7 +154,7 @@ struct TodayView: View {
                         .lineLimit(3)
                 }
 
-                // Refined minimal level & XP progress track
+                // Refined level & XP progress track
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Level \(goal.level) · \(goal.levelTitle)")
@@ -179,16 +179,39 @@ struct TodayView: View {
                     .frame(height: 5)
                 }
                 .padding(.top, 6)
+
+                // Timeless quest metrics strip
+                HStack(spacing: 10) {
+                    timelessMetricPill(value: "\(vm.completedQuestCount)", label: "Quests Done")
+                    timelessMetricPill(value: "\(vm.remainingQuestCount)", label: "Remaining")
+                    timelessMetricPill(value: "\(vm.questCompletionPercent)%", label: "Progress")
+                }
+                .padding(.top, 4)
             } else {
                 Text("Pfad")
                     .font(.system(size: isCompact ? 36 : 44, weight: .semibold, design: .serif))
                     .foregroundStyle(PfadTheme.ink)
 
-                Text("Define a long-term goal and focus on today's steps.")
+                Text("Define a long-term goal and focus on what moves you forward next.")
                     .font(.subheadline)
                     .foregroundStyle(PfadTheme.stone)
             }
         }
+    }
+
+    private func timelessMetricPill(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.system(.subheadline, design: .serif, weight: .semibold).monospacedDigit())
+                .foregroundStyle(PfadTheme.ink)
+            Text(label)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(PfadTheme.stone)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .pfadCard(cornerRadius: 14)
     }
 
     // MARK: - Coach Note
@@ -252,159 +275,143 @@ struct TodayView: View {
         .pfadCard(cornerRadius: 18)
     }
 
-    // MARK: - Onboarding
+    // MARK: - Next Up Quests (Top 1-3 Uncompleted Todos)
 
-    private var onboardingSection: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("New Goal")
-                    .font(.system(.title3, design: .serif, weight: .semibold))
-                    .foregroundStyle(PfadTheme.ink)
-
-                TextField("What are you working toward?", text: $customGoalInput, axis: .vertical)
-                    .lineLimit(1...3)
-                    .font(.body)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .submitLabel(.go)
-                    .onSubmit { submitCustomGoal() }
-
-                Button {
-                    submitCustomGoal()
-                } label: {
-                    Text("Begin Path")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-                .disabled(customGoalInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.live.busy)
-            }
-            .padding(20)
-            .pfadCard(cornerRadius: 24)
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("STARTER PATHS")
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(1.4)
-                    .foregroundStyle(PfadTheme.stone)
-                    .padding(.leading, 4)
-
-                VStack(spacing: 10) {
-                    ForEach(starterGoals, id: \.title) { item in
-                        Button {
-                            Haptics.impact(.light)
-                            Task { await vm.sendMessage(item.prompt, showOverlay: true) }
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: item.icon)
-                                    .font(.body.weight(.medium))
-                                    .foregroundStyle(PfadTheme.gold)
-                                    .frame(width: 40, height: 40)
-                                    .background(PfadTheme.gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(PfadTheme.ink)
-                                    Text(item.subtitle)
-                                        .font(.caption)
-                                        .foregroundStyle(PfadTheme.stone)
-                                }
-
-                                Spacer()
-
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(PfadTheme.stone.opacity(0.5))
-                            }
-                            .padding(14)
-                            .pfadCard(cornerRadius: 18)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(vm.live.busy)
-                    }
-                }
-            }
-        }
-    }
-
-    private func submitCustomGoal() {
-        let trimmed = customGoalInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        customGoalInput = ""
-        Haptics.impact(.light)
-        let prompt = "My long-term goal is: \(trimmed). Please set this goal with 3-4 realistic milestones, give me 1-3 approachable steps for today, and create a brief starter guide artifact if helpful."
-        Task { await vm.sendMessage(prompt, showOverlay: true) }
-    }
-
-    // MARK: - Today's Steps
-
-    private var todayTasksSection: some View {
+    private var nextUpSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Today")
+                Text("Next Up")
                     .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(PfadTheme.ink)
 
                 Spacer()
 
-                if !vm.state.todaySteps.isEmpty {
-                    Text("\(vm.completedTodayCount) of \(vm.state.todaySteps.count)")
+                if vm.pendingQuests.count > 3 {
+                    Button {
+                        Haptics.impact(.light)
+                        vm.selectedTab = .progress
+                    } label: {
+                        Text("All \(vm.pendingQuests.count) quests")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(PfadTheme.gold)
+                    }
+                    .buttonStyle(.plain)
+                } else if !vm.pendingQuests.isEmpty {
+                    Text("\(vm.pendingQuests.count) remaining")
                         .font(.caption.weight(.medium).monospacedDigit())
                         .foregroundStyle(PfadTheme.stone)
                 }
             }
 
-            if vm.state.todaySteps.isEmpty {
+            if vm.nextUpQuests.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("No steps planned for today yet.")
-                        .font(.subheadline)
-                        .foregroundStyle(PfadTheme.stone)
-
-                    Button {
-                        Task {
-                            await vm.sendMessage(
-                                "Please give me 1–3 clear, focused steps for today aligned with my active milestone.",
-                                showOverlay: true
-                            )
+                    if vm.effectiveQuests.isEmpty {
+                        Text("No quests in your plan yet.")
+                            .font(.subheadline)
+                            .foregroundStyle(PfadTheme.stone)
+                    } else {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.seal.fill")
+                                .foregroundStyle(PfadTheme.gold)
+                            Text("All planned quests accomplished!")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(PfadTheme.ink)
                         }
-                    } label: {
-                        Text("Plan Today")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
+                        Text("Add a new quest to keep advancing, or start a fresh goal.")
+                            .font(.footnote)
+                            .foregroundStyle(PfadTheme.stone)
                     }
-                    .buttonStyle(.glass)
-                    .controlSize(.regular)
+
+                    HStack(spacing: 10) {
+                        Button {
+                            showAddQuestSheet = true
+                        } label: {
+                            Label("Add Quest", systemImage: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.regular)
+
+                        Button {
+                            vm.selectedTab = .progress
+                        } label: {
+                            Text("Edit Plan")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.regular)
+                    }
                 }
                 .padding(18)
                 .pfadCard(cornerRadius: 22)
             } else {
                 VStack(spacing: 12) {
-                    ForEach(vm.state.todaySteps) { step in
-                        EditorialStepCard(
-                            step: step,
+                    ForEach(vm.nextUpQuests) { quest in
+                        EditorialQuestCard(
+                            quest: quest,
+                            milestoneTitle: vm.milestone(for: quest.milestoneId)?.title,
                             onToggleComplete: {
-                                Task { await vm.toggleStep(step) }
+                                Task { await vm.toggleQuest(quest) }
                             },
                             onLogPartial: {
                                 Task {
-                                    await vm.toggleStep(
-                                        step,
+                                    await vm.toggleQuest(
+                                        quest,
                                         targetStatus: "partial",
                                         note: "Partial progress logged"
                                     )
                                 }
                             },
                             onResetPending: {
-                                Task { await vm.toggleStep(step, targetStatus: "pending") }
+                                Task { await vm.toggleQuest(quest, targetStatus: "pending") }
                             },
                             onOpenArtifact: { name in
                                 Task { await vm.openArtifactByName(name) }
+                            },
+                            onShare: {
+                                vm.openShareStudio(for: quest)
                             }
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Recently Accomplished (with One-Tap Add Screenshot & Share)
+
+    private var recentlyAccomplishedSection: some View {
+        let recent = Array(vm.accomplishedQuests.reversed().prefix(3))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Recently Accomplished")
+                    .font(.system(.title3, design: .serif, weight: .semibold))
+                    .foregroundStyle(PfadTheme.ink)
+                Spacer()
+                Text("\(vm.completedQuestCount) done")
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(PfadTheme.stone)
+            }
+
+            VStack(spacing: 10) {
+                ForEach(recent) { quest in
+                    AccomplishedQuestRow(
+                        quest: quest,
+                        thumbnail: quest.screenshot.flatMap { vm.screenshotImages[$0.filename] },
+                        onShare: {
+                            vm.openShareStudio(for: quest)
+                        },
+                        onReopen: {
+                            Task { await vm.toggleQuest(quest, targetStatus: "pending") }
+                        }
+                    )
+                    .task(id: quest.screenshot?.filename) {
+                        if let filename = quest.screenshot?.filename {
+                            await vm.loadScreenshotIfNeeded(filename: filename)
+                        }
                     }
                 }
             }
@@ -420,7 +427,7 @@ struct TodayView: View {
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("CURRENT MILESTONE")
+                    Text("ACTIVE MILESTONE")
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(1.4)
                         .foregroundStyle(PfadTheme.gold)
@@ -453,28 +460,27 @@ struct TodayView: View {
     }
 }
 
-private struct EditorialStepCard: View {
-    let step: TodayStepItem
+private struct EditorialQuestCard: View {
+    let quest: QuestTodoItem
+    let milestoneTitle: String?
     let onToggleComplete: () -> Void
     let onLogPartial: () -> Void
     let onResetPending: () -> Void
     let onOpenArtifact: (String) -> Void
-
-    private var isDone: Bool { step.status == "completed" }
-    private var isPartial: Bool { step.status == "partial" }
+    let onShare: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Button(action: onToggleComplete) {
                 ZStack {
                     Circle()
-                        .fill(isDone ? PfadTheme.gold : (isPartial ? PfadTheme.gold.opacity(0.16) : Color.clear))
+                        .fill(quest.isCompleted ? PfadTheme.gold : (quest.isPartial ? PfadTheme.gold.opacity(0.16) : Color.clear))
                         .frame(width: 28, height: 28)
-                    if isDone {
+                    if quest.isCompleted {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(.white)
-                    } else if isPartial {
+                    } else if quest.isPartial {
                         Image(systemName: "circle.lefthalf.filled")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(PfadTheme.gold)
@@ -483,118 +489,189 @@ private struct EditorialStepCard: View {
                 .overlay(
                     Circle()
                         .strokeBorder(
-                            isDone || isPartial ? PfadTheme.gold : PfadTheme.stone.opacity(0.35),
+                            quest.isCompleted || quest.isPartial ? PfadTheme.gold : PfadTheme.stone.opacity(0.35),
                             lineWidth: 1.5
                         )
                 )
-                .frame(width: 40, height: 40)
+                .frame(width: 28, height: 28)
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .padding(.top, -6)
-            .padding(.leading, -6)
-            .accessibilityLabel(isDone ? "Mark pending" : "Complete step")
+            .contentShape(Circle())
+            .padding(.top, 1)
+            .accessibilityLabel(quest.isCompleted ? "Mark quest pending" : "Mark quest accomplished")
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(step.title)
-                        .font(.body.weight(.semibold))
-                        .strikethrough(isDone, color: PfadTheme.stone)
-                        .foregroundStyle(isDone ? PfadTheme.stone : PfadTheme.ink)
+                Text(quest.title)
+                    .font(.headline)
+                    .foregroundStyle(quest.isCompleted ? PfadTheme.stone : PfadTheme.ink)
+                    .strikethrough(quest.isCompleted)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer(minLength: 8)
-
-                    Text("\(step.durationMinutes) min")
-                        .font(.caption.monospacedDigit())
+                if !quest.description.isEmpty {
+                    Text(quest.description)
+                        .font(.subheadline)
                         .foregroundStyle(PfadTheme.stone)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text(step.description)
-                    .font(.subheadline)
-                    .foregroundStyle(PfadTheme.stone)
-                    .lineSpacing(2)
-
-                if let note = step.partialNote, !note.isEmpty {
-                    Text(note)
-                        .font(.caption)
+                HStack(spacing: 8) {
+                    Text(quest.difficultyLabel)
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(PfadTheme.gold)
-                        .padding(.top, 2)
-                }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(PfadTheme.gold.opacity(0.11), in: Capsule())
 
-                if hasActionRow {
-                    HStack(spacing: 10) {
-                        if let artifact = step.artifactName, !artifact.isEmpty {
-                            Button {
-                                onOpenArtifact(artifact)
-                            } label: {
-                                Label("Guide", systemImage: "doc.text")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(PfadTheme.ink)
-                            }
-                            .buttonStyle(.glass)
-                            .controlSize(.small)
-                        }
-
-                        if step.status == "pending" {
-                            Button {
-                                onLogPartial()
-                            } label: {
-                                Text("Log Partial")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(PfadTheme.ink)
-                            }
-                            .buttonStyle(.glass)
-                            .controlSize(.small)
-                        } else if isDone {
-                            Text("Completed")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(PfadTheme.gold)
-                        } else if isPartial {
-                            Text("Partial")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(PfadTheme.gold)
-                        }
+                    if let milestoneTitle, !milestoneTitle.isEmpty {
+                        Text(milestoneTitle)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(PfadTheme.stone)
+                            .lineLimit(1)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Color.black.opacity(0.05), in: Capsule())
                     }
-                    .padding(.top, 6)
+
+                    if quest.isPartial {
+                        Text("Partial")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(PfadTheme.gold)
+                    }
+                }
+                .padding(.top, 2)
+
+                if let artifact = quest.artifactName, !artifact.isEmpty {
+                    Button {
+                        onOpenArtifact(artifact)
+                    } label: {
+                        Label("Open guide", systemImage: "doc.text")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(PfadTheme.gold)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
                 }
             }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .pfadCard(cornerRadius: 22, highlighted: isDone)
-        .contextMenu {
-            if !isDone {
+
+            Spacer(minLength: 4)
+
+            Menu {
                 Button {
                     onToggleComplete()
                 } label: {
-                    Label("Mark Completed", systemImage: "checkmark.circle")
+                    Label(quest.isCompleted ? "Mark Pending" : "Mark Accomplished", systemImage: "checkmark.circle")
+                }
+
+                if !quest.isPartial {
+                    Button {
+                        onLogPartial()
+                    } label: {
+                        Label("Log Partial Progress", systemImage: "circle.lefthalf.filled")
+                    }
+                }
+
+                if quest.status != "pending" {
+                    Button {
+                        onResetPending()
+                    } label: {
+                        Label("Reset to Pending", systemImage: "arrow.uturn.backward")
+                    }
+                }
+
+                Divider()
+
+                Button {
+                    onShare()
+                } label: {
+                    Label("Add Screenshot & Share", systemImage: "square.and.arrow.up")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline)
+                    .foregroundStyle(PfadTheme.stone.opacity(0.75))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Quest actions")
+        }
+        .padding(18)
+        .pfadCard(cornerRadius: 22, highlighted: quest.isPartial)
+    }
+}
+
+private struct AccomplishedQuestRow: View {
+    let quest: QuestTodoItem
+    let thumbnail: UIImage?
+    let onShare: () -> Void
+    let onReopen: () -> Void
+
+    private var hasScreenshot: Bool { quest.screenshot != nil }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let thumbnail {
+                Image(uiImage: thumbnail)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(PfadTheme.gold.opacity(0.35), lineWidth: 0.75)
+                    )
+            } else {
+                ZStack {
+                    Circle()
+                        .fill(PfadTheme.gold.opacity(0.14))
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(PfadTheme.gold)
                 }
             }
-            if !isPartial {
-                Button {
-                    onLogPartial()
-                } label: {
-                    Label("Log Partial Progress", systemImage: "circle.lefthalf.filled")
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(quest.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PfadTheme.ink)
+                    .lineLimit(2)
+
+                if let shot = quest.screenshot {
+                    HStack(spacing: 4) {
+                        Image(systemName: shot.isStoredInBox ? "checkmark.icloud" : "photo")
+                            .font(.caption2)
+                            .foregroundStyle(PfadTheme.gold)
+                        Text(shot.isStoredInBox ? "Stored in Box" : "Screenshot attached")
+                            .font(.caption2)
+                            .foregroundStyle(PfadTheme.stone)
+                    }
                 }
             }
-            if step.status != "pending" {
-                Button {
-                    onResetPending()
-                } label: {
-                    Label("Mark Pending", systemImage: "arrow.uturn.backward")
-                }
+
+            Spacer(minLength: 6)
+
+            Button(action: onShare) {
+                Label(
+                    hasScreenshot ? "Share Card" : "Add Screenshot & Share",
+                    systemImage: hasScreenshot ? "square.and.arrow.up" : "camera.badge.ellipsis"
+                )
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
             }
-            if let artifact = step.artifactName, !artifact.isEmpty {
-                Button {
-                    onOpenArtifact(artifact)
-                } label: {
-                    Label("Open Guide", systemImage: "doc.text")
-                }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+        }
+        .padding(14)
+        .pfadCard(cornerRadius: 18)
+        .contextMenu {
+            Button(action: onShare) {
+                Label(hasScreenshot ? "Share Card" : "Add Screenshot & Share", systemImage: "square.and.arrow.up")
+            }
+            Button(action: onReopen) {
+                Label("Move Back to Pending", systemImage: "arrow.uturn.backward")
             }
         }
-    }
-
-    private var hasActionRow: Bool {
-        (step.artifactName?.isEmpty == false) || step.status == "pending" || isDone || isPartial
     }
 }

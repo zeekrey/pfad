@@ -13,19 +13,29 @@ struct PfadMacApp: App {
     var body: some Scene {
         WindowGroup("Pfad") {
             ContentView(vm: vm)
-                .frame(minWidth: 900, minHeight: 640)
+                .frame(minWidth: 920, minHeight: 650)
                 .onAppear {
                     vm.start()
                 }
         }
-        .defaultSize(width: 1120, height: 760)
+        .defaultSize(width: 1140, height: 780)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("Connection Settings…") {
+                Button("Settings & Model Providers…") {
                     vm.showSettingsSheet = true
                 }
                 .keyboardShortcut(",", modifiers: .command)
+
+                Button("Custom Instructions…") {
+                    vm.showInstructionsSheet = true
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
+                Button("New Goal…") {
+                    vm.showNewGoalSheet = true
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
             }
         }
     }
@@ -50,16 +60,25 @@ struct ContentView: View {
                         Circle()
                             .fill(vm.connectionStatus.color)
                             .frame(width: 8, height: 8)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(vm.connectionStatus.label)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Text(vm.health?.model ?? "openai/gpt-6-luna")
-                                .font(.caption2)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 5) {
+                                Text(vm.connectionStatus.label)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text("·")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(vm.activeProviderName)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.teal)
+                                    .lineLimit(1)
+                            }
+                            Text(vm.activeAgentModel)
+                                .font(.caption2.monospaced())
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
-                        Spacer()
+                        Spacer(minLength: 4)
                         Image(systemName: "gearshape.fill")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -71,8 +90,9 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 12)
+                .help("Open Model Providers, Custom Instructions & Sprite Diagnostics")
             }
-            .navigationSplitViewColumnWidth(min: 195, ideal: 220, max: 260)
+            .navigationSplitViewColumnWidth(min: 205, ideal: 230, max: 270)
         } detail: {
             ZStack(alignment: .bottom) {
                 Group {
@@ -104,6 +124,21 @@ struct ContentView: View {
                     }
 
                     Button {
+                        vm.showNewGoalSheet = true
+                    } label: {
+                        Image(systemName: "plus.circle")
+                    }
+                    .help("New Goal & Foundation Quest Plan")
+
+                    Button {
+                        vm.showInstructionsSheet = true
+                    } label: {
+                        Image(systemName: vm.hasCustomInstructions ? "person.text.rectangle.fill" : "person.text.rectangle")
+                            .foregroundStyle(vm.hasCustomInstructions ? .teal : .primary)
+                    }
+                    .help(vm.hasCustomInstructions ? "Custom Instructions (Active)" : "Custom Instructions")
+
+                    Button {
                         Task { await vm.refreshHealthAndSnapshot() }
                     } label: {
                         Image(systemName: "arrow.clockwise")
@@ -115,12 +150,27 @@ struct ContentView: View {
                     } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
-                    .help("Connection & Connector Diagnostics")
+                    .help("Model Providers, Custom Instructions & Diagnostics")
                 }
             }
         }
         .sheet(isPresented: $vm.showSettingsSheet) {
             SettingsSheet(vm: vm)
+        }
+        .sheet(isPresented: $vm.showInstructionsSheet) {
+            CustomInstructionsSheet(vm: vm)
+        }
+        .sheet(isPresented: $vm.showNewGoalSheet) {
+            GoalCreatorSheet(vm: vm)
+        }
+        .sheet(isPresented: $vm.showCreateQuestSheet) {
+            QuestEditorSheet(vm: vm, existingQuest: nil)
+        }
+        .sheet(item: $vm.editingQuest) { quest in
+            QuestEditorSheet(vm: vm, existingQuest: quest)
+        }
+        .sheet(item: $vm.shareQuest) { quest in
+            ShareableCardSheet(vm: vm, initialQuest: quest)
         }
         .sheet(item: $vm.previewArtifact) { artifact in
             ArtifactPreviewSheet(

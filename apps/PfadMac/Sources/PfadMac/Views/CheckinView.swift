@@ -4,20 +4,26 @@ struct CheckinView: View {
     @Bindable var vm: PfadViewModel
 
     private let quickPrompts = [
-        "I had a hard day — scale today's steps down",
-        "I finished today's step!",
-        "Create a short practice guide for today",
+        "I'm low on energy — make my next quest gentler",
+        "I just accomplished my next quest!",
+        "Create a short practice guide for my current quest",
         "Schedule a check-in reminder in 10 minutes"
     ]
 
     var body: some View {
         VStack(spacing: 0) {
-            if let health = vm.health, (vm.openrouterRestricted || vm.deepgramRestricted) {
+            // Coach Header Context Strip (Provider + Custom Instructions quick access)
+            coachContextBar
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+
+            if let health = vm.health {
                 ConnectorBannerView(health: health) {
                     Task { await vm.refreshHealthAndSnapshot() }
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 14)
+                .padding(.top, 8)
             }
 
             if let failure = vm.live.runFailure {
@@ -57,7 +63,7 @@ struct CheckinView: View {
                         }
                     }
                     .padding(.horizontal, 24)
-                    .padding(.top, 20)
+                    .padding(.top, 16)
                     .padding(.bottom, 24)
                     .frame(maxWidth: 860, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -67,6 +73,13 @@ struct CheckinView: View {
                     if let lastId = vm.messages.last?.id {
                         withAnimation(.easeOut(duration: 0.2)) {
                             proxy.scrollTo(lastId, anchor: .bottom)
+                        }
+                    }
+                }
+                .onChange(of: vm.live.busy) { _, busy in
+                    if busy {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo("live-stream", anchor: .bottom)
                         }
                     }
                 }
@@ -81,6 +94,62 @@ struct CheckinView: View {
                 .padding(.bottom, 86) // leaves clean breathing room for the floating Liquid Glass Push-to-Talk dock
         }
         .navigationTitle("Coach")
+    }
+
+    private var coachContextBar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "cpu")
+                    .font(.caption)
+                    .foregroundStyle(.teal)
+                Text(vm.activeProviderName)
+                    .font(.caption.weight(.semibold))
+                Text("·")
+                    .foregroundStyle(.secondary)
+                Text(vm.activeAgentModel)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassEffect(.regular, in: .capsule)
+
+            if vm.hasCustomInstructions {
+                Button {
+                    vm.showInstructionsSheet = true
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkles")
+                            .font(.caption2)
+                        Text("Custom Instructions Active")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(.teal)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .glassEffect(.regular.tint(.teal.opacity(0.16)).interactive(), in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .help("Edit your personal instructions for Pfad")
+            }
+
+            Spacer()
+
+            Button {
+                vm.showInstructionsSheet = true
+            } label: {
+                Label(
+                    vm.hasCustomInstructions ? "Edit Instructions" : "Custom Instructions",
+                    systemImage: "person.text.rectangle"
+                )
+                .font(.caption.weight(.medium))
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+        }
+        .frame(maxWidth: 860)
+        .frame(maxWidth: .infinity)
     }
 
     private func runFailureBanner(_ failure: RunFailureDTO) -> some View {
@@ -121,7 +190,7 @@ struct CheckinView: View {
             }
 
             HStack(spacing: 10) {
-                TextField("Type a check-in or ask Pfad to reshape today…", text: $vm.draftMessage, axis: .vertical)
+                TextField("Type a check-in or ask Pfad to reshape your quests…", text: $vm.draftMessage, axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(1...4)
                     .padding(.horizontal, 16)

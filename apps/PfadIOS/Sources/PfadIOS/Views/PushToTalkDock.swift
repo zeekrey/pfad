@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Unified iOS 26 Liquid Glass bottom dock:
-/// Left-aligned navigation menu (Today · Path · Coach) and right-aligned Push-to-Talk mic button.
+/// Left-aligned navigation menu (Next · Path · Coach) and right-aligned Push-to-Talk mic button.
 struct PfadBottomBar: View {
     @Bindable var vm: PfadViewModel
     @Namespace private var glassNS
@@ -10,38 +10,67 @@ struct PfadBottomBar: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            // Subtle XP confirmation toast
+            // Subtle XP confirmation toast (with one-tap Add Screenshot & Share on quest completion)
             if let toast = vm.xpToast {
-                Text(toast)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PfadTheme.ink)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular, in: .capsule)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                HStack(spacing: 10) {
+                    Text(toast)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(PfadTheme.ink)
+                        .lineLimit(1)
+
+                    if let completedQuest = vm.recentlyCompletedQuestForToast {
+                        Button {
+                            vm.dismissXPToast()
+                            vm.openShareStudio(for: completedQuest)
+                        } label: {
+                            Label("Add Screenshot & Share", systemImage: "square.and.arrow.up")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(PfadTheme.goldGradient, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .capsule)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            // Floating standard Liquid Glass Coach card (Today & Path while speaking/receiving reply)
+            // Floating standard Liquid Glass Coach card (Next & Path while speaking/receiving reply)
             if vm.selectedTab != .checkin && shouldShowCoachCard {
                 coachFloatingCard
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            // Primary bottom row: Left-aligned Menu + Right-aligned Push-to-Talk button
+            // Primary bottom row: Left-aligned Menu (or Cancel while recording) + Persistent Push-to-Talk control
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
                     if vm.recorder.isRecording {
-                        recordingRow
-                    } else if vm.isTranscribing {
-                        transcribingRow
-                    } else {
-                        idleRow
+                        cancelRecordingButton
+                    } else if !vm.isTranscribing {
+                        navigationTabCapsule
+                        Spacer(minLength: 8)
                     }
+
+                    pttControl
                 }
             }
             .animation(.spring(duration: 0.34, bounce: 0.18), value: vm.recorder.isRecording)
             .animation(.spring(duration: 0.34, bounce: 0.18), value: vm.isTranscribing)
             .animation(.spring(duration: 0.28, bounce: 0.18), value: vm.selectedTab)
+            .onChange(of: vm.recorder.isRecording) { _, isRecording in
+                if !isRecording {
+                    isPressingPTT = false
+                }
+            }
+            .onChange(of: vm.isTranscribing) { _, isTranscribing in
+                if isTranscribing {
+                    isPressingPTT = false
+                }
+            }
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 8)
@@ -53,11 +82,9 @@ struct PfadBottomBar: View {
         vm.showCoachOverlay || vm.isTranscribing || vm.live.busy
     }
 
-    // MARK: - Idle Row (Left Menu + Right Push-to-Talk)
+    // MARK: - Left Navigation Tab Capsule
 
-    @ViewBuilder
-    private var idleRow: some View {
-        // Left-aligned Liquid Glass Tab Capsule
+    private var navigationTabCapsule: some View {
         HStack(spacing: 2) {
             ForEach(PfadTab.allCases) { tab in
                 let isSelected = vm.selectedTab == tab
@@ -87,56 +114,19 @@ struct PfadBottomBar: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(tab.rawValue)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(.horizontal, 5)
         .frame(height: 58)
         .glassEffect(.regular, in: .capsule)
         .glassEffectID("nav-capsule", in: glassNS)
-
-        Spacer(minLength: 8)
-
-        // Right-aligned standard Liquid Glass Push-to-Talk button
-        ZStack {
-            if vm.live.busy {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(PfadTheme.ink)
-            } else {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(PfadTheme.ink)
-            }
-        }
-        .frame(width: 58, height: 58)
-        .glassEffect(.regular.interactive(), in: .circle)
-        .glassEffectID("ptt-button", in: glassNS)
-        .scaleEffect(isPressingPTT ? 1.07 : 1.0)
-        .contentShape(Circle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    if !isPressingPTT {
-                        isPressingPTT = true
-                        vm.handlePushToTalkPressDown()
-                    }
-                }
-                .onEnded { _ in
-                    isPressingPTT = false
-                    vm.handlePushToTalkRelease()
-                }
-        )
-        .accessibilityLabel("Hold to Talk to Pfad")
-        .accessibilityHint("Press and hold to speak, or tap once to start and tap again to send")
     }
 
-    // MARK: - Recording Row
+    // MARK: - Cancel Recording Button
 
-    @ViewBuilder
-    private var recordingRow: some View {
+    private var cancelRecordingButton: some View {
         Button {
             isPressingPTT = false
             vm.cancelPushToTalk()
@@ -145,69 +135,101 @@ struct PfadBottomBar: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(PfadTheme.ink)
                 .frame(width: 58, height: 58)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .frame(width: 58, height: 58)
+        .contentShape(Circle())
         .glassEffect(.regular.interactive(), in: .circle)
         .glassEffectID("nav-capsule", in: glassNS)
         .accessibilityLabel("Cancel recording")
+    }
 
-        HStack(spacing: 12) {
-            Circle()
-                .fill(Color.red)
-                .frame(width: 9, height: 9)
+    // MARK: - Persistent Push-to-Talk Control (single concrete ZStack preserves active DragGesture across idle → recording)
 
-            WaveformBarsView(levels: vm.recorder.recentLevels)
-                .frame(height: 22)
+    private var pttControl: some View {
+        ZStack {
+            if vm.recorder.isRecording {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color.red)
+                        .frame(width: 9, height: 9)
 
-            Spacer(minLength: 4)
+                    WaveformBarsView(levels: vm.recorder.recentLevels)
+                        .frame(height: 22)
 
-            Text(String(format: "%.1fs", vm.recorder.elapsedSeconds))
-                .font(.footnote.monospacedDigit().weight(.medium))
-                .foregroundStyle(PfadTheme.stone)
+                    Spacer(minLength: 4)
 
-            Text(isPressingPTT ? "Release" : "Tap to send")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(PfadTheme.ink)
-                .lineLimit(1)
+                    Text(String(format: "%.1fs", vm.recorder.elapsedSeconds))
+                        .font(.footnote.monospacedDigit().weight(.medium))
+                        .foregroundStyle(PfadTheme.stone)
+
+                    Text(isPressingPTT ? "Release" : "Tap to send")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(PfadTheme.ink)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if vm.isTranscribing {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(PfadTheme.ink)
+                    Text("Transcribing…")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(PfadTheme.ink)
+                }
+                .padding(.horizontal, 22)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ZStack {
+                    if vm.live.busy {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(PfadTheme.ink)
+                    } else {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(PfadTheme.ink)
+                    }
+                }
+                .frame(width: 58, height: 58)
+            }
         }
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity)
-        .frame(height: 58)
+        .frame(
+            minWidth: 58,
+            maxWidth: (vm.recorder.isRecording || vm.isTranscribing) ? .infinity : 58,
+            minHeight: 58,
+            maxHeight: 58
+        )
+        .contentShape(Capsule())
         .glassEffect(.regular.interactive(), in: .capsule)
         .glassEffectID("ptt-button", in: glassNS)
-        .contentShape(Capsule())
+        .scaleEffect((!vm.recorder.isRecording && !vm.isTranscribing && isPressingPTT) ? 1.07 : 1.0)
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
+                    guard !vm.isTranscribing else { return }
                     if !isPressingPTT {
                         isPressingPTT = true
                         vm.handlePushToTalkPressDown()
                     }
                 }
                 .onEnded { _ in
+                    guard isPressingPTT else { return }
                     isPressingPTT = false
                     vm.handlePushToTalkRelease()
                 }
         )
-    }
-
-    // MARK: - Transcribing Row
-
-    @ViewBuilder
-    private var transcribingRow: some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .controlSize(.small)
-                .tint(PfadTheme.ink)
-            Text("Transcribing…")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(PfadTheme.ink)
-        }
-        .padding(.horizontal, 22)
-        .frame(maxWidth: .infinity)
-        .frame(height: 58)
-        .glassEffect(.regular, in: .capsule)
-        .glassEffectID("ptt-button", in: glassNS)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(
+            vm.recorder.isRecording
+                ? "Send voice recording"
+                : (vm.isTranscribing ? "Transcribing voice recording" : "Hold to Talk to Pfad")
+        )
+        .accessibilityHint("Press and hold to speak, or tap once to start and tap again to send")
     }
 
     // MARK: - Floating Coach Card
@@ -248,7 +270,8 @@ struct PfadBottomBar: View {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(PfadTheme.stone)
-                            .frame(width: 24, height: 24)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss")
@@ -343,7 +366,9 @@ struct WaveformBarsView: View {
 func prettyCoachTool(_ raw: String) -> String {
     switch raw {
     case "set_goal": return "Setting goal"
-    case "set_today_steps": return "Shaping today's steps"
+    case "set_today_steps", "set_quests": return "Shaping quest plan"
+    case "add_quest", "create_quest": return "Adding quest"
+    case "update_quest": return "Updating quest"
     case "update_step_status": return "Logging progress"
     case "update_milestones": return "Updating milestones"
     case "create_artifact": return "Writing guide"

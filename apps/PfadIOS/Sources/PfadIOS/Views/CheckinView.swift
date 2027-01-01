@@ -10,12 +10,38 @@ struct CheckinView: View {
                 MarbleBackgroundView()
 
                 VStack(spacing: 0) {
-                    if let health = vm.health, (vm.openrouterRestricted || vm.deepgramRestricted) {
+                    if let health = vm.health, vm.hasRestrictedConnectors {
                         ConnectorBannerView(health: health) {
                             Task { await vm.refreshHealthAndSnapshot() }
                         }
                         .padding(.horizontal, 18)
                         .padding(.top, 8)
+                    }
+
+                    if vm.hasCustomInstructions {
+                        Button {
+                            Haptics.impact(.light)
+                            vm.showSettingsSheet = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "person.text.rectangle")
+                                    .font(.caption)
+                                    .foregroundStyle(PfadTheme.gold)
+                                Text("Custom instructions active")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(PfadTheme.ink.opacity(0.85))
+                                Spacer()
+                                Text("Edit")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(PfadTheme.gold)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .pfadCard(cornerRadius: 14)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 18)
+                        .padding(.top, 6)
                     }
 
                     if let failure = vm.live.runFailure {
@@ -85,6 +111,13 @@ struct CheckinView: View {
                                 }
                             }
                         }
+                        .onChange(of: vm.live.busy) { _, busy in
+                            if busy {
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    proxy.scrollTo("live-stream", anchor: .bottom)
+                                }
+                            }
+                        }
                         .onChange(of: vm.live.streamingText) { _, _ in
                             if vm.live.busy {
                                 proxy.scrollTo("live-stream", anchor: .bottom)
@@ -98,6 +131,18 @@ struct CheckinView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        Haptics.impact(.light)
+                        vm.showSettingsSheet = true
+                    } label: {
+                        Image(systemName: "person.text.rectangle")
+                            .font(.subheadline)
+                            .foregroundStyle(vm.hasCustomInstructions ? PfadTheme.gold : PfadTheme.stone)
+                    }
+                    .accessibilityLabel("Custom Instructions")
+                }
+
                 ToolbarItem(placement: .principal) {
                     Text("Coach")
                         .font(.system(.headline, design: .serif, weight: .semibold))
@@ -157,10 +202,14 @@ struct CheckinView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(PfadTheme.ink)
                         .frame(width: 46, height: 46)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
                 .glassEffect(.regular.interactive(), in: .circle)
                 .disabled(vm.isSending || vm.live.busy)
+                .accessibilityLabel("Send message")
                 .transition(.scale.combined(with: .opacity))
             }
         }

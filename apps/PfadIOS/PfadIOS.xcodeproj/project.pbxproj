@@ -8,15 +8,18 @@
 
 /* Begin PBXBuildFile section */
 		18075F29CB0E6F0F4DFA19B3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5E90075E8AB8CBDFD2DAEB /* Models.swift */; };
+		191DB14ECCFBF0502D9D08CB /* ShareableCardSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 064994AAF31486B07ACA3ACB /* ShareableCardSheet.swift */; };
 		275870B413CFD769CF453EB6 /* ProgressViewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5D0F4733E9B64DDE6E55DD /* ProgressViewScreen.swift */; };
 		2F7842D626A7DAAD5885C5DE /* CheckinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C056D85164F3F86101843971 /* CheckinView.swift */; };
 		805683B35746BD6E9161B182 /* PfadViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA86657D1640612A88C0C92D /* PfadViewModel.swift */; };
 		80862E0233E730CE769F86CE /* PushToTalkDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F92B60C6B86AFEAEDB7FA96 /* PushToTalkDock.swift */; };
+		9C0FA942C4541BC93240A654 /* QuestEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF0F60C2A1EFC1EDA44BA2A /* QuestEditorSheet.swift */; };
 		9E3C4EBF38917B56E5B03BED /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C6D3A3E509AC8C43ACD44EC0 /* Assets.xcassets */; };
 		A7C8B4D0673BFC41DEFF5A41 /* PfadAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B48D6F8E6BE65DDDAA3CA40D /* PfadAPI.swift */; };
 		AF27E6B91C2B398AF500F4D8 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3255313D88FAE0C1241B8313 /* KeychainStore.swift */; };
 		B2DD5C328BF2360EBE6EBB1F /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39AD3D0F780BD5EDF35C3A16 /* AudioRecorder.swift */; };
 		B702DE8839F99F8867BF3789 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1BDBE6BB74B0AE2C87E889 /* TodayView.swift */; };
+		C0DDAD9F97CC712881784FFB /* GoalPlannerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE4FFCE8C5BDED4EFD571FA8 /* GoalPlannerSheet.swift */; };
 		C810EA5759CB99A17F54F297 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC742C98874F6E2A842A999 /* SettingsSheet.swift */; };
 		CF5A169D33DA75D500259984 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10816B0D87FE04B73ADB5D5 /* Theme.swift */; };
 		D367420311478CF8AA969BFF /* PfadIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826A8BF1EA5999AAEF047A81 /* PfadIOSApp.swift */; };
@@ -24,9 +27,10 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		064994AAF31486B07ACA3ACB /* ShareableCardSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareableCardSheet.swift; sourceTree = "<group>"; };
 		0D5D0F4733E9B64DDE6E55DD /* ProgressViewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressViewScreen.swift; sourceTree = "<group>"; };
 		0F92B60C6B86AFEAEDB7FA96 /* PushToTalkDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushToTalkDock.swift; sourceTree = "<group>"; };
-		251B1FFE41C169274FD0A936 /* Pfad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pfad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		251B1FFE41C169274FD0A936 /* PfadIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PfadIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		323EADA440E8079FF373A347 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		3255313D88FAE0C1241B8313 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		39AD3D0F780BD5EDF35C3A16 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
@@ -34,6 +38,8 @@
 		7F5E90075E8AB8CBDFD2DAEB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		826A8BF1EA5999AAEF047A81 /* PfadIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PfadIOSApp.swift; sourceTree = "<group>"; };
 		B48D6F8E6BE65DDDAA3CA40D /* PfadAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PfadAPI.swift; sourceTree = "<group>"; };
+		BBF0F60C2A1EFC1EDA44BA2A /* QuestEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestEditorSheet.swift; sourceTree = "<group>"; };
+		BE4FFCE8C5BDED4EFD571FA8 /* GoalPlannerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalPlannerSheet.swift; sourceTree = "<group>"; };
 		C056D85164F3F86101843971 /* CheckinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckinView.swift; sourceTree = "<group>"; };
 		C6D3A3E509AC8C43ACD44EC0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DA86657D1640612A88C0C92D /* PfadViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PfadViewModel.swift; sourceTree = "<group>"; };
@@ -71,7 +77,7 @@
 		C5C29247720B3206A804C388 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				251B1FFE41C169274FD0A936 /* Pfad.app */,
+				251B1FFE41C169274FD0A936 /* PfadIOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,9 +86,12 @@
 			isa = PBXGroup;
 			children = (
 				C056D85164F3F86101843971 /* CheckinView.swift */,
+				BE4FFCE8C5BDED4EFD571FA8 /* GoalPlannerSheet.swift */,
 				0D5D0F4733E9B64DDE6E55DD /* ProgressViewScreen.swift */,
 				0F92B60C6B86AFEAEDB7FA96 /* PushToTalkDock.swift */,
+				BBF0F60C2A1EFC1EDA44BA2A /* QuestEditorSheet.swift */,
 				3CC742C98874F6E2A842A999 /* SettingsSheet.swift */,
+				064994AAF31486B07ACA3ACB /* ShareableCardSheet.swift */,
 				DF1BDBE6BB74B0AE2C87E889 /* TodayView.swift */,
 			);
 			path = Views;
@@ -115,7 +124,7 @@
 			packageProductDependencies = (
 			);
 			productName = PfadIOS;
-			productReference = 251B1FFE41C169274FD0A936 /* Pfad.app */;
+			productReference = 251B1FFE41C169274FD0A936 /* PfadIOS.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -128,6 +137,7 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					8E83A477FFFA0FB7F9211B1C = {
+						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -169,6 +179,7 @@
 			files = (
 				B2DD5C328BF2360EBE6EBB1F /* AudioRecorder.swift in Sources */,
 				2F7842D626A7DAAD5885C5DE /* CheckinView.swift in Sources */,
+				C0DDAD9F97CC712881784FFB /* GoalPlannerSheet.swift in Sources */,
 				E11B69115483C2A51CEBA3C1 /* Haptics.swift in Sources */,
 				AF27E6B91C2B398AF500F4D8 /* KeychainStore.swift in Sources */,
 				18075F29CB0E6F0F4DFA19B3 /* Models.swift in Sources */,
@@ -177,7 +188,9 @@
 				805683B35746BD6E9161B182 /* PfadViewModel.swift in Sources */,
 				275870B413CFD769CF453EB6 /* ProgressViewScreen.swift in Sources */,
 				80862E0233E730CE769F86CE /* PushToTalkDock.swift in Sources */,
+				9C0FA942C4541BC93240A654 /* QuestEditorSheet.swift in Sources */,
 				C810EA5759CB99A17F54F297 /* SettingsSheet.swift in Sources */,
+				191DB14ECCFBF0502D9D08CB /* ShareableCardSheet.swift in Sources */,
 				CF5A169D33DA75D500259984 /* Theme.swift in Sources */,
 				B702DE8839F99F8867BF3789 /* TodayView.swift in Sources */,
 			);
@@ -193,10 +206,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = 65GGHCKVK4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Pfad;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pfad uses your microphone for Push-to-Talk voice check-ins transcribed via Deepgram on your Sprite.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Pfad saves shareable progress cards to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -222,10 +235,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = 65GGHCKVK4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Pfad;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pfad uses your microphone for Push-to-Talk voice check-ins transcribed via Deepgram on your Sprite.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Pfad saves shareable progress cards to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

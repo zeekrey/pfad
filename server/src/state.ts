@@ -1,6 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
-import { defineDoc, type EntryRecord, AssistantEntry, ResetEntry, UserEntry } from "@earendil-works/pi-durable";
+import {
+  AssistantEntry,
+  ResetEntry,
+  UserEntry,
+  defineDoc,
+  type EntryRecord,
+} from "@earendil-works/pi-durable";
+import {
+  isModelProviderId,
+  type ModelProviderId,
+  type PfadConfig,
+} from "./config.js";
 
 export type StepDifficulty = "gentle" | "steady" | "stretch";
 export type StepStatus = "pending" | "completed" | "partial";
@@ -23,6 +34,30 @@ export type MilestoneItem = {
   description: string;
   progress: number;
   status: MilestoneStatus;
+};
+
+export type TaskScreenshotDTO = {
+  id: string;
+  filename: string;
+  boxFileId?: string;
+  boxWebUrl?: string;
+  storage: "box" | "local" | "box+local";
+  uploadedAt: string;
+  caption?: string;
+};
+
+export type QuestTodoItem = {
+  id: string;
+  title: string;
+  description: string;
+  order: number;
+  difficulty: StepDifficulty;
+  status: StepStatus;
+  milestoneId?: string;
+  artifactName?: string;
+  completedAt?: string;
+  partialNote?: string;
+  screenshot?: TaskScreenshotDTO;
 };
 
 export type TodayStepItem = {
@@ -55,12 +90,21 @@ export type ScheduledCheckinItem = {
   status: "scheduled" | "delivered" | "cancelled";
 };
 
+export type PfadSettingsState = {
+  selectedProvider: ModelProviderId;
+  plannerModel: string;
+  agentModel: string;
+};
+
 export type PfadState = {
   goal: GoalState | null;
   milestones: MilestoneItem[];
+  quests: QuestTodoItem[];
   todaySteps: TodayStepItem[];
   momentum: MomentumState;
   scheduledCheckins: ScheduledCheckinItem[];
+  customInstructions: string;
+  settings: PfadSettingsState;
   updatedAt: string;
 };
 
@@ -89,6 +133,16 @@ export const LEVEL_TITLES = [
   "Quiet Mastery",
   "Trailblazer",
 ] as const;
+
+export function defaultSettingsState(config?: PfadConfig): PfadSettingsState {
+  const provider: ModelProviderId = config?.defaultProvider ?? "openrouter";
+  const defaults = config?.providerModels[provider];
+  return {
+    selectedProvider: provider,
+    plannerModel: defaults?.plannerModel ?? "openai/gpt-6.2-sol",
+    agentModel: defaults?.agentModel ?? config?.modelId ?? "openai/gpt-6-luna",
+  };
+}
 
 export function xpForLevel(level: number): number {
   return 100 + Math.max(0, level - 1) * 75;
@@ -119,6 +173,237 @@ export function touchActiveDay(momentum: MomentumState, nowIso: string): void {
   momentum.lastCheckinAt = nowIso;
 }
 
+export function defaultDurationForDifficulty(difficulty: StepDifficulty): number {
+  switch (difficulty) {
+    case "gentle":
+      return 10;
+    case "stretch":
+      return 30;
+    case "steady":
+    default:
+      return 20;
+  }
+}
+
+export function isStepDifficulty(value: unknown): value is StepDifficulty {
+  return value === "gentle" || value === "steady" || value === "stretch";
+}
+
+export function isStepStatus(value: unknown): value is StepStatus {
+  return value === "pending" || value === "completed" || value === "partial";
+}
+
+export function normalizeQuestOrder(quests: QuestTodoItem[]): void {
+  quests.sort((a, b) => a.order - b.order);
+  for (let i = 0; i < quests.length; i++) {
+    quests[i].order = i;
+  }
+}
+
+export function syncTodayStepsFromQuests(state: PfadState): void {
+  if (!Array.isArray(state.quests)) {
+    state.quests = [];
+  }
+  normalizeQuestOrder(state.quests);
+
+  const existingDurations = new Map<string, number>();
+  for (const step of state.todaySteps ?? []) {
+    if (step?.id && typeof step.durationMinutes === "number") {
+      existingDurations.set(step.id, step.durationMinutes);
+    }
+  }
+
+  const pending = state.quests.filter((q) => q.status === "pending");
+  const mirrorSource =
+    pending.length > 0 ? pending.slice(0, 3) : state.quests.slice(Math.max(0, state.quests.length - 3));
+
+  state.todaySteps = mirrorSource.map((q) => ({
+    id: q.id,
+    title: q.title,
+    description: q.description,
+    durationMinutes: existingDurations.get(q.id) ?? defaultDurationForDifficulty(q.difficulty),
+    difficulty: q.difficulty,
+    status: q.status,
+    ...(q.artifactName ? { artifactName: q.artifactName } : {}),
+    ...(q.completedAt ? { completedAt: q.completedAt } : {}),
+    ...(q.partialNote ? { partialNote: q.partialNote } : {}),
+  }));
+}
+
+export function recalculateMilestoneProgress(state: PfadState): void {
+  if (!Array.isArray(state.milestones) || state.milestones.length === 0) return;
+  if (!Array.isArray(state.quests)) return;
+
+  const hasAnyLinkedQuest = state.quests.some((q) => Boolean(q.milestoneId));
+  if (!hasAnyLinkedQuest) return;
+
+  let firstIncompleteIdx = -1;
+
+  for (let i = 0; i < state.milestones.length; i++) {
+    const ms = state.milestones[i];
+    const linked = state.quests.filter((q) => q.milestoneId === ms.id);
+    if (linked.length > 0) {
+      let score = 0;
+      for (const q of linked) {
+        if (q.status === "completed") score += 1;
+        else if (q.status === "partial") score += 0.5;
+      }
+      ms.progress = Math.min(100, Math.round((score / linked.length) * 100));
+      if (ms.progress >= 100) {
+        ms.status = "completed";
+      } else {
+        if (firstIncompleteIdx === -1) firstIncompleteIdx = i;
+        ms.status = ms.progress > 0 ? "active" : "upcoming";
+      }
+    } else if (ms.status !== "completed" && firstIncompleteIdx === -1) {
+      firstIncompleteIdx = i;
+    }
+  }
+
+  if (
+    firstIncompleteIdx !== -1 &&
+    !state.milestones.some((m) => m.status === "active")
+  ) {
+    state.milestones[firstIncompleteIdx].status = "active";
+  }
+}
+
+/**
+ * In-place backwards-compatible normalizer for a mutable Pi Durable PfadStateDoc.
+ * Safely backfills `quests`, `customInstructions`, and `settings` for existing SQLite DBs.
+ */
+export function ensurePfadStateFields(
+  state: PfadState,
+  defaults?: PfadSettingsState,
+): PfadState {
+  const fallbackSettings = defaults ?? defaultSettingsState();
+
+  if (state.goal === undefined) {
+    state.goal = null;
+  }
+  if (!Array.isArray(state.milestones)) {
+    state.milestones = [];
+  }
+  if (!Array.isArray(state.todaySteps)) {
+    state.todaySteps = [];
+  }
+  if (!Array.isArray(state.quests)) {
+    state.quests = state.todaySteps.map((step, idx) => ({
+      id: step.id,
+      title: step.title,
+      description: step.description,
+      order: idx,
+      difficulty: isStepDifficulty(step.difficulty) ? step.difficulty : "steady",
+      status: isStepStatus(step.status) ? step.status : "pending",
+      ...(step.artifactName ? { artifactName: step.artifactName } : {}),
+      ...(step.completedAt ? { completedAt: step.completedAt } : {}),
+      ...(step.partialNote ? { partialNote: step.partialNote } : {}),
+    }));
+  }
+  if (!state.momentum || typeof state.momentum !== "object") {
+    state.momentum = {
+      activeDays: 0,
+      completedSteps: 0,
+      partialSteps: 0,
+    };
+  }
+  if (!Array.isArray(state.scheduledCheckins)) {
+    state.scheduledCheckins = [];
+  }
+  if (typeof state.customInstructions !== "string") {
+    state.customInstructions = "";
+  }
+  if (!state.settings || typeof state.settings !== "object") {
+    state.settings = { ...fallbackSettings };
+  } else {
+    if (!isModelProviderId(state.settings.selectedProvider)) {
+      state.settings.selectedProvider = fallbackSettings.selectedProvider;
+    }
+    if (typeof state.settings.plannerModel !== "string" || !state.settings.plannerModel.trim()) {
+      state.settings.plannerModel = fallbackSettings.plannerModel;
+    }
+    if (typeof state.settings.agentModel !== "string" || !state.settings.agentModel.trim()) {
+      state.settings.agentModel = fallbackSettings.agentModel;
+    }
+  }
+  if (typeof state.updatedAt !== "string") {
+    state.updatedAt = new Date().toISOString();
+  }
+  return state;
+}
+
+/**
+ * Pure read-side normalizer returning a fresh complete `PfadState` even when reading
+ * a legacy persisted document that predates `quests`, `customInstructions`, or `settings`.
+ */
+export function normalizePfadState(
+  raw: Partial<PfadState> | null | undefined,
+  defaults?: PfadSettingsState,
+): PfadState {
+  const fallbackSettings = defaults ?? defaultSettingsState();
+  const base: PfadState = {
+    goal: raw?.goal ?? null,
+    milestones: Array.isArray(raw?.milestones) ? raw.milestones.map((m) => ({ ...m })) : [],
+    quests: Array.isArray(raw?.quests)
+      ? raw.quests.map((q, idx) => ({
+          ...q,
+          order: typeof q.order === "number" ? q.order : idx,
+          difficulty: isStepDifficulty(q.difficulty) ? q.difficulty : "steady",
+          status: isStepStatus(q.status) ? q.status : "pending",
+          ...(q.screenshot ? { screenshot: { ...q.screenshot } } : {}),
+        }))
+      : Array.isArray(raw?.todaySteps)
+        ? raw.todaySteps.map((step, idx) => ({
+            id: step.id,
+            title: step.title,
+            description: step.description,
+            order: idx,
+            difficulty: isStepDifficulty(step.difficulty) ? step.difficulty : "steady",
+            status: isStepStatus(step.status) ? step.status : "pending",
+            ...(step.artifactName ? { artifactName: step.artifactName } : {}),
+            ...(step.completedAt ? { completedAt: step.completedAt } : {}),
+            ...(step.partialNote ? { partialNote: step.partialNote } : {}),
+          }))
+        : [],
+    todaySteps: Array.isArray(raw?.todaySteps) ? raw.todaySteps.map((s) => ({ ...s })) : [],
+    momentum: raw?.momentum
+      ? {
+          activeDays: raw.momentum.activeDays ?? 0,
+          completedSteps: raw.momentum.completedSteps ?? 0,
+          partialSteps: raw.momentum.partialSteps ?? 0,
+          ...(raw.momentum.lastCheckinAt ? { lastCheckinAt: raw.momentum.lastCheckinAt } : {}),
+          ...(raw.momentum.lastActiveDate ? { lastActiveDate: raw.momentum.lastActiveDate } : {}),
+          ...(raw.momentum.energyLevel ? { energyLevel: raw.momentum.energyLevel } : {}),
+          ...(raw.momentum.coachNote ? { coachNote: raw.momentum.coachNote } : {}),
+        }
+      : { activeDays: 0, completedSteps: 0, partialSteps: 0 },
+    scheduledCheckins: Array.isArray(raw?.scheduledCheckins)
+      ? raw.scheduledCheckins.map((c) => ({ ...c }))
+      : [],
+    customInstructions: typeof raw?.customInstructions === "string" ? raw.customInstructions : "",
+    settings: {
+      selectedProvider: isModelProviderId(raw?.settings?.selectedProvider)
+        ? raw.settings.selectedProvider
+        : fallbackSettings.selectedProvider,
+      plannerModel:
+        typeof raw?.settings?.plannerModel === "string" && raw.settings.plannerModel.trim()
+          ? raw.settings.plannerModel
+          : fallbackSettings.plannerModel,
+      agentModel:
+        typeof raw?.settings?.agentModel === "string" && raw.settings.agentModel.trim()
+          ? raw.settings.agentModel
+          : fallbackSettings.agentModel,
+    },
+    updatedAt: typeof raw?.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
+  };
+
+  normalizeQuestOrder(base.quests);
+  if (base.quests.length > 0 && base.todaySteps.length === 0) {
+    syncTodayStepsFromQuests(base);
+  }
+  return base;
+}
+
 export const PfadStateDoc = defineDoc<PfadState>({
   kind: "pfad.state",
   version: 1,
@@ -128,6 +413,7 @@ export const PfadStateDoc = defineDoc<PfadState>({
   initial: () => ({
     goal: null,
     milestones: [],
+    quests: [],
     todaySteps: [],
     momentum: {
       activeDays: 0,
@@ -135,6 +421,8 @@ export const PfadStateDoc = defineDoc<PfadState>({
       partialSteps: 0,
     },
     scheduledCheckins: [],
+    customInstructions: "",
+    settings: defaultSettingsState(),
     updatedAt: new Date().toISOString(),
   }),
   checkpointWhen: (_value, _ops, info) => info.deltasSinceBase >= 20,
@@ -163,6 +451,17 @@ export function mimeTypeForFile(filename: string): string {
       return "image/svg+xml";
     case ".css":
       return "text/css; charset=utf-8";
+    case ".png":
+      return "image/png";
+    case ".jpg":
+    case ".jpeg":
+      return "image/jpeg";
+    case ".webp":
+      return "image/webp";
+    case ".heic":
+      return "image/heic";
+    case ".gif":
+      return "image/gif";
     case ".txt":
     default:
       return "text/plain; charset=utf-8";

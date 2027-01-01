@@ -5,7 +5,7 @@ struct ConnectorBannerView: View {
     let onRefresh: () -> Void
 
     private var restrictedConnectors: [ConnectorStatusDTO] {
-        [health.connectors.openrouter, health.connectors.deepgram].filter { $0.status == "restricted" }
+        health.connectors.allConnectors.filter { $0.status.lowercased() == "restricted" }
     }
 
     var body: some View {
@@ -76,7 +76,6 @@ struct PathHeroBackdrop: View {
                 let w = size.width
                 let h = size.height
 
-                // Distant ridge
                 var ridge1 = Path()
                 ridge1.move(to: CGPoint(x: 0, y: h * 0.74))
                 ridge1.addCurve(
@@ -94,7 +93,6 @@ struct PathHeroBackdrop: View {
                 ridge1.closeSubpath()
                 context.fill(ridge1, with: .color(Color.white.opacity(0.08)))
 
-                // Mid ridge
                 var ridge2 = Path()
                 ridge2.move(to: CGPoint(x: 0, y: h * 0.84))
                 ridge2.addCurve(
@@ -112,7 +110,6 @@ struct PathHeroBackdrop: View {
                 ridge2.closeSubpath()
                 context.fill(ridge2, with: .color(Color.black.opacity(0.16)))
 
-                // Glowing Pfad trail winding toward the horizon
                 var trail = Path()
                 trail.move(to: CGPoint(x: w * 0.08, y: h * 0.96))
                 trail.addCurve(
@@ -152,31 +149,6 @@ struct PathHeroBackdrop: View {
 
 struct TodayView: View {
     @Bindable var vm: PfadViewModel
-    @State private var customGoalInput = ""
-
-    private let starterGoals: [(title: String, subtitle: String, icon: String, tint: Color, prompt: String)] = [
-        (
-            "Learn Jazz Piano",
-            "Smooth voicings & standards in 90 days",
-            "pianokeys.inverse",
-            .teal,
-            "I want to learn jazz piano from scratch—playing basic standards with smooth chord voicings in 3 months. Please set my goal, milestones, today's first gentle steps, and a short starter chord guide."
-        ),
-        (
-            "Run a Half Marathon",
-            "12-week sustainable endurance build",
-            "figure.run",
-            .orange,
-            "I want to train for my first half marathon over the next 12 weeks without burning out. Please set my goal, milestones, today's first steps, and a beginner pacing guide."
-        ),
-        (
-            "Daily Sketching Habit",
-            "Calm 15-minute observational drawing",
-            "pencil.and.scribble",
-            .indigo,
-            "I want to build a calm 15-minute daily sketching habit to improve observational drawing. Please set my goal, milestones, today's steps, and a starter warm-up drill."
-        )
-    ]
 
     var body: some View {
         ScrollView {
@@ -210,10 +182,20 @@ struct TodayView: View {
                         .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
 
-                    if vm.state.goal == nil && vm.state.todaySteps.isEmpty {
-                        onboardingSection
+                    if vm.state.goal == nil && vm.effectiveQuests.isEmpty {
+                        GoalCreatorCard(vm: vm)
                     } else {
-                        todayTasksSection
+                        if let justCompleted = vm.recentlyCompletedQuest {
+                            accomplishmentCelebrationBanner(justCompleted)
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+
+                        nextUpSection
+
+                        if !vm.completedQuests.isEmpty {
+                            recentlyAccomplishedSection
+                        }
+
                         if let active = vm.activeMilestone {
                             horizonCard(active)
                         }
@@ -234,14 +216,29 @@ struct TodayView: View {
     private var heroHeader: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .center, spacing: 24) {
-                // Current Level Ring (always visible on primary screen!)
                 LevelProgressRing(goal: vm.state.goal)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
-                        .font(.caption.weight(.semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(.white.opacity(0.78))
+                    HStack(spacing: 10) {
+                        Text("NEXT UP · FOCUS QUEUE")
+                            .font(.caption.weight(.semibold))
+                            .tracking(1.2)
+                            .foregroundStyle(.white.opacity(0.78))
+
+                        if vm.state.goal != nil {
+                            Button {
+                                vm.showNewGoalSheet = true
+                            } label: {
+                                Label("New Goal", systemImage: "plus.circle.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 4)
+                                    .glassEffect(.clear.interactive(), in: .capsule)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
 
                     if let goal = vm.state.goal {
                         Text(goal.title)
@@ -254,30 +251,36 @@ struct TodayView: View {
                             .foregroundStyle(.white.opacity(0.86))
                             .lineLimit(2)
                     } else {
-                        Text("Find Your Path")
+                        Text("Chart Your Path")
                             .font(.system(size: 34, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
 
-                        Text("Hold the microphone below and tell Pfad what you're working toward—it will shape 1–3 calm steps for today.")
+                        Text("Enter a goal below to generate an ordered quest plan—or hold the microphone to talk it through with Pfad.")
                             .font(.body)
                             .foregroundStyle(.white.opacity(0.86))
-                            .frame(maxWidth: 520, alignment: .leading)
+                            .frame(maxWidth: 540, alignment: .leading)
                     }
 
-                    // Momentum Glass Capsules
+                    // Timeless Quest Progress Glass Capsules
                     HStack(spacing: 10) {
                         heroMetricPill(
-                            icon: "flame.fill",
-                            text: "\(vm.state.momentum.activeDays) Active \(vm.state.momentum.activeDays == 1 ? "Day" : "Days")"
+                            icon: "checkmark.circle.fill",
+                            text: "\(vm.completedQuestsCount) Quests Done"
                         )
                         heroMetricPill(
-                            icon: "checkmark.circle.fill",
-                            text: "\(vm.state.momentum.completedSteps) Completed"
+                            icon: "list.bullet.circle.fill",
+                            text: "\(vm.pendingQuestsCount) Remaining"
                         )
-                        if vm.state.momentum.partialSteps > 0 {
+                        if vm.totalQuestsCount > 0 {
+                            heroMetricPill(
+                                icon: "chart.line.uptrend.xyaxis",
+                                text: "\(vm.completionPercent)% Complete"
+                            )
+                        }
+                        if vm.partialQuestsCount > 0 {
                             heroMetricPill(
                                 icon: "circle.lefthalf.filled",
-                                text: "\(vm.state.momentum.partialSteps) Partial Wins"
+                                text: "\(vm.partialQuestsCount) Partial Momentum"
                             )
                         }
                     }
@@ -322,155 +325,245 @@ struct TodayView: View {
         .glassEffect(.clear, in: .capsule)
     }
 
-    private var onboardingSection: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Start a Goal")
-                    .font(.title2.weight(.bold))
-
-                HStack(spacing: 10) {
-                    TextField("What long-term goal would you love to build toward?", text: $customGoalInput)
-                        .textFieldStyle(.plain)
-                        .font(.body)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 11)
-                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .onSubmit { submitCustomGoal() }
-
-                    Button("Begin Path") { submitCustomGoal() }
-                        .buttonStyle(.glassProminent)
-                        .tint(.teal)
-                        .controlSize(.large)
-                        .disabled(customGoalInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.live.busy)
-                }
+    private func accomplishmentCelebrationBanner(_ quest: QuestTodoItem) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Color.green.opacity(0.18))
+                    .frame(width: 42, height: 42)
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.title2)
+                    .foregroundStyle(.green)
             }
-            .padding(22)
-            .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(.background.secondary)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .strokeBorder(.primary.opacity(0.06), lineWidth: 1)
-                    )
-            )
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Or choose an inspiring starter path")
-                    .font(.headline)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Quest Accomplished · +35 XP")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.green)
+                Text("“\(quest.title)” — capture your win with a screenshot & shareable progress card.")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+            }
+
+            Spacer()
+
+            Button {
+                vm.openShareStudio(for: quest)
+            } label: {
+                Label("Add Screenshot & Share", systemImage: "photo.badge.plus")
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.teal)
+            .controlSize(.regular)
+
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) {
+                    vm.recentlyCompletedQuest = nil
+                }
+            } label: {
+                Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(.secondary)
-
-                HStack(spacing: 14) {
-                    ForEach(starterGoals, id: \.title) { item in
-                        Button {
-                            Task { await vm.sendMessage(item.prompt, showOverlay: true) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Image(systemName: item.icon)
-                                    .font(.title2)
-                                    .foregroundStyle(item.tint)
-                                    .frame(width: 40, height: 40)
-                                    .background(item.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                                Text(item.title)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-
-                                Text(item.subtitle)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.leading)
-
-                                Spacer(minLength: 0)
-                            }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
-                            .background(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .fill(.background.secondary)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                            .strokeBorder(.primary.opacity(0.06), lineWidth: 1)
-                                    )
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(vm.live.busy)
-                    }
-                }
             }
+            .buttonStyle(.plain)
         }
+        .padding(16)
+        .glassEffect(.regular.tint(.green.opacity(0.14)), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private func submitCustomGoal() {
-        let trimmed = customGoalInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        customGoalInput = ""
-        let prompt = "My long-term goal is: \(trimmed). Please set this goal with 3-4 realistic milestones, give me 1-3 approachable steps for today, and create a brief starter guide artifact if helpful."
-        Task { await vm.sendMessage(prompt, showOverlay: true) }
-    }
-
-    private var todayTasksSection: some View {
+    private var nextUpSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Today's Steps")
+                    Text("Next Up")
                         .font(.title2.weight(.bold))
-                    Text("Just 1–3 focused moves. Partial progress always counts.")
+                    Text("Your next 1–3 pending quests—move at your own pace, no daily deadlines.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
-                if !vm.state.todaySteps.isEmpty {
-                    let ratio = "\(vm.completedTodayCount) / \(vm.state.todaySteps.count) done"
-                    Text(ratio)
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.teal)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .background(.teal.opacity(0.12), in: Capsule())
+                HStack(spacing: 8) {
+                    if vm.totalQuestsCount > 0 {
+                        Text("\(vm.completedQuestsCount) / \(vm.totalQuestsCount) done")
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.teal)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(.teal.opacity(0.12), in: Capsule())
+                    }
+
+                    Button {
+                        vm.showCreateQuestSheet = true
+                    } label: {
+                        Label("Add Quest", systemImage: "plus")
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+
+                    Button {
+                        vm.selectedTab = .progress
+                    } label: {
+                        Label("Edit Plan", systemImage: "list.number")
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
                 }
             }
 
-            if vm.state.todaySteps.isEmpty {
-                HStack(spacing: 14) {
-                    Image(systemName: "sun.max.fill")
-                        .font(.title2)
-                        .foregroundStyle(.teal)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Ready for today's focus?")
-                            .font(.headline)
-                        Text("Hold the microphone below or click Generate to get 1–3 calm steps tailored to your energy.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Generate Steps") {
-                        Task {
-                            await vm.sendMessage("Please give me 1–3 clear, focused steps for today aligned with my active milestone.", showOverlay: true)
-                        }
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.teal)
+            if vm.nextUpQuests.isEmpty {
+                if !vm.completedQuests.isEmpty {
+                    allQuestsAccomplishedCard
+                } else {
+                    emptyQueueCard
                 }
-                .padding(20)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             } else {
                 VStack(spacing: 12) {
-                    ForEach(vm.state.todaySteps) { step in
-                        ModernStepCard(
-                            step: step,
+                    ForEach(vm.nextUpQuests) { quest in
+                        NextUpQuestCard(
+                            quest: quest,
+                            milestoneTitle: vm.milestone(for: quest.milestoneId)?.title,
                             onToggleComplete: {
-                                Task { await vm.toggleStep(step) }
+                                Task { await vm.completeQuest(quest) }
                             },
                             onLogPartial: {
-                                Task { await vm.toggleStep(step, targetStatus: "partial", note: "Showed up and made partial progress") }
+                                Task { await vm.completeQuest(quest, targetStatus: "partial", note: "Made partial progress on this quest") }
+                            },
+                            onEdit: {
+                                vm.editingQuest = quest
                             },
                             onOpenArtifact: { name in
                                 Task { await vm.openArtifactByName(name) }
                             }
                         )
+                    }
+                }
+
+                if vm.pendingQuestsCount > vm.nextUpQuests.count {
+                    HStack {
+                        Text("+\(vm.pendingQuestsCount - vm.nextUpQuests.count) more quests queued in your plan")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("View Full Quest Plan →") {
+                            vm.selectedTab = .progress
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.teal)
+                    }
+                    .padding(.horizontal, 4)
+                }
+            }
+        }
+    }
+
+    private var emptyQueueCard: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "sparkles")
+                .font(.title2)
+                .foregroundStyle(.teal)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("No pending quests yet")
+                    .font(.headline)
+                Text("Add a quest manually or ask Pfad to design the next set of quests for your goal.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Add Quest") {
+                vm.showCreateQuestSheet = true
+            }
+            .buttonStyle(.glass)
+
+            Button("Generate with Coach") {
+                Task {
+                    await vm.sendMessage("Please add 3 clear, focused next-up quests aligned with my active milestone.", showOverlay: true)
+                }
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.teal)
+        }
+        .padding(20)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var allQuestsAccomplishedCard: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "trophy.fill")
+                .font(.largeTitle)
+                .foregroundStyle(.yellow)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Every quest in your queue is accomplished!")
+                    .font(.headline)
+                Text("Celebrate with a shareable progress card, add more quests, or chart your next big goal.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let latestDone = vm.completedQuests.last {
+                Button {
+                    vm.openShareStudio(for: latestDone)
+                } label: {
+                    Label("Share Card", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.teal)
+            }
+            Button("New Goal") {
+                vm.showNewGoalSheet = true
+            }
+            .buttonStyle(.glass)
+        }
+        .padding(20)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(.background.secondary)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(.green.opacity(0.30), lineWidth: 1)
+                )
+        )
+    }
+
+    private var recentlyAccomplishedSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Recently Accomplished")
+                        .font(.title3.weight(.bold))
+                    Text("Attach a screenshot to archive in Box and generate an editorial progress card.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if vm.completedQuests.count > 4 {
+                    Button("See all \(vm.completedQuests.count)") {
+                        vm.selectedTab = .progress
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.teal)
+                }
+            }
+
+            VStack(spacing: 10) {
+                ForEach(Array(vm.completedQuests.suffix(4).reversed())) { quest in
+                    AccomplishedQuestCompactRow(
+                        quest: quest,
+                        screenshotImage: quest.screenshot.flatMap { vm.screenshotImages[$0.filename] },
+                        onOpenShareStudio: {
+                            vm.openShareStudio(for: quest)
+                        },
+                        onReopen: {
+                            Task { await vm.completeQuest(quest, targetStatus: "pending") }
+                        }
+                    )
+                    .task(id: quest.screenshot?.filename) {
+                        if let filename = quest.screenshot?.filename, !filename.isEmpty {
+                            await vm.loadScreenshot(filename: filename)
+                        }
                     }
                 }
             }
@@ -484,7 +577,7 @@ struct TodayView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.teal)
                 Spacer()
-                Button("View Full Path") {
+                Button("View Quest Plan") {
                     vm.selectedTab = .progress
                 }
                 .buttonStyle(.borderless)
@@ -581,17 +674,19 @@ private struct LevelProgressRing: View {
     }
 }
 
-private struct ModernStepCard: View {
-    let step: TodayStepItem
+private struct NextUpQuestCard: View {
+    let quest: QuestTodoItem
+    let milestoneTitle: String?
     let onToggleComplete: () -> Void
     let onLogPartial: () -> Void
+    let onEdit: () -> Void
     let onOpenArtifact: (String) -> Void
 
-    private var isDone: Bool { step.status == "completed" }
-    private var isPartial: Bool { step.status == "partial" }
+    private var isDone: Bool { quest.status == "completed" }
+    private var isPartial: Bool { quest.status == "partial" }
 
     private var difficultyColor: Color {
-        switch step.difficulty {
+        switch quest.difficulty.lowercased() {
         case "gentle": return .teal
         case "stretch": return .indigo
         default: return .blue
@@ -600,7 +695,7 @@ private struct ModernStepCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
-            // Satisfying Tactile Complete Button
+            // Tactile Complete Circle
             Button(action: onToggleComplete) {
                 ZStack {
                     Circle()
@@ -614,44 +709,76 @@ private struct ModernStepCard: View {
                     Circle()
                         .strokeBorder(isDone ? Color.green : (isPartial ? Color.teal : Color.secondary.opacity(0.35)), lineWidth: 1.5)
                 )
+                .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .contentShape(Circle())
             .padding(.top, 2)
-            .help(isDone ? "Mark pending" : "Complete step (+35 XP)")
+            .help("Accomplish quest (+35 XP)")
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 8) {
-                    Text(step.title)
+                    Text("#\(quest.order + 1)")
+                        .font(.caption.monospacedDigit().weight(.bold))
+                        .foregroundStyle(.secondary)
+
+                    Text(quest.title)
                         .font(.headline)
-                        .strikethrough(isDone, color: .secondary)
-                        .foregroundStyle(isDone ? .secondary : .primary)
+                        .foregroundStyle(.primary)
 
                     Spacer()
 
-                    Text(step.difficulty.capitalized)
+                    if let milestoneTitle, !milestoneTitle.isEmpty {
+                        Label(milestoneTitle, systemImage: "flag.fill")
+                            .font(.caption2.weight(.medium))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(.primary.opacity(0.06), in: Capsule())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    Text(quest.difficulty.capitalized)
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(difficultyColor.opacity(0.14), in: Capsule())
                         .foregroundStyle(difficultyColor)
+                }
 
-                    Label("\(step.durationMinutes) min", systemImage: "clock")
-                        .font(.caption.weight(.medium))
+                if !quest.description.isEmpty {
+                    Text(quest.description)
+                        .font(.body)
                         .foregroundStyle(.secondary)
                 }
 
-                Text(step.description)
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-
-                if let note = step.partialNote, !note.isEmpty {
+                if let note = quest.partialNote, !note.isEmpty {
                     Label(note, systemImage: "leaf.fill")
                         .font(.caption)
                         .foregroundStyle(.teal)
                 }
 
                 HStack(spacing: 10) {
-                    if let artifact = step.artifactName, !artifact.isEmpty {
+                    Button(action: onToggleComplete) {
+                        Label("Complete (+35 XP)", systemImage: "checkmark.circle.fill")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.teal)
+                    .controlSize(.small)
+
+                    if quest.status == "pending" {
+                        Button(action: onLogPartial) {
+                            Label("Log Partial (+20 XP)", systemImage: "circle.lefthalf.filled")
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+                    } else if isPartial {
+                        Label("Partial Momentum · +20 XP", systemImage: "sparkles")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.teal)
+                    }
+
+                    if let artifact = quest.artifactName, !artifact.isEmpty {
                         Button {
                             onOpenArtifact(artifact)
                         } label: {
@@ -661,23 +788,15 @@ private struct ModernStepCard: View {
                         .controlSize(.small)
                     }
 
-                    if step.status == "pending" {
-                        Button {
-                            onLogPartial()
-                        } label: {
-                            Label("Log Partial (+20 XP)", systemImage: "circle.lefthalf.filled")
-                        }
-                        .buttonStyle(.glass)
-                        .controlSize(.small)
-                    } else if isDone {
-                        Label("Completed · +35 XP", systemImage: "sparkles")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.green)
-                    } else if isPartial {
-                        Label("Partial Win · +20 XP", systemImage: "sparkles")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.teal)
+                    Spacer()
+
+                    Button(action: onEdit) {
+                        Image(systemName: "pencil")
+                            .font(.caption)
                     }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+                    .help("Edit quest")
                 }
                 .padding(.top, 2)
             }
@@ -689,9 +808,91 @@ private struct ModernStepCard: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .strokeBorder(
-                            isDone ? Color.green.opacity(0.35) : (isPartial ? Color.teal.opacity(0.30) : Color.primary.opacity(0.06)),
+                            isPartial ? Color.teal.opacity(0.32) : Color.primary.opacity(0.06),
                             lineWidth: 1
                         )
+                )
+        )
+    }
+}
+
+private struct AccomplishedQuestCompactRow: View {
+    let quest: QuestTodoItem
+    let screenshotImage: NSImage?
+    let onOpenShareStudio: () -> Void
+    let onReopen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if let screenshotImage {
+                Image(nsImage: screenshotImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 56, height: 42)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(.green.opacity(0.45), lineWidth: 1)
+                    )
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.green.opacity(0.14))
+                        .frame(width: 42, height: 42)
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.green)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(quest.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+
+                HStack(spacing: 8) {
+                    Text("Accomplished")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.green)
+
+                    if let shot = quest.screenshot {
+                        HStack(spacing: 4) {
+                            Image(systemName: shot.isStoredInBox ? "shippingbox.fill" : "photo.fill")
+                                .font(.caption2)
+                            Text(shot.isStoredInBox ? "Stored in Box" : "Saved on Sprite")
+                                .font(.caption2.weight(.medium))
+                        }
+                        .foregroundStyle(shot.isStoredInBox ? .teal : .secondary)
+                    }
+                }
+            }
+
+            Spacer()
+
+            Button(action: onOpenShareStudio) {
+                Label(
+                    quest.screenshot != nil ? "Share Card" : "Add Screenshot & Share",
+                    systemImage: quest.screenshot != nil ? "square.and.arrow.up" : "photo.badge.plus"
+                )
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+
+            Button(action: onReopen) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.caption)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("Move back to pending")
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.background.secondary)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(.green.opacity(0.22), lineWidth: 1)
                 )
         )
     }
