@@ -2,7 +2,15 @@
 
 *German for "path"* — an adaptive personal goal-coaching agent powered by **Pi Durable** (`@earendil-works/pi-durable`) running on a **Fly.io Sprite**, with native **macOS 26 & iOS 26 Liquid Glass** apps and a built-in **live web companion** served directly from the Sprite.
 
-Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
+Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/) · **[Live Demo on Fly.io Sprites](https://pfad-bdfsw.sprites.app)**
+
+---
+
+## Demo
+
+[![Watch the Pfad iOS 26 Product Demo](demo/poster.jpg)](https://github.com/zeekrey/pfad/raw/main/demo/pfad-ios-announcement.mp4)
+
+> **▶ [Watch the 38-second iOS 26 announcement demo (`demo/pfad-ios-announcement.mp4`)](demo/pfad-ios-announcement.mp4)** · **🌐 [Try the live web companion on Fly.io Sprites](https://pfad-bdfsw.sprites.app)**
 
 ---
 
@@ -86,6 +94,9 @@ pfad/
 ├── apps/
 │   ├── PfadMac/                # Native macOS 26 SwiftUI Liquid Glass app (SwiftPM)
 │   └── PfadIOS/                # Native iOS 26 SwiftUI Liquid Glass app (XcodeGen)
+├── demo/
+│   ├── pfad-ios-announcement.mp4 # 1080p iOS 26 product announcement demo video
+│   └── poster.jpg              # Preview thumbnail for README
 └── README.md
 ```
 
