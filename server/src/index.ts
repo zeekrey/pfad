@@ -2,6 +2,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { loadConfig, type ModelProviderId } from "./config.js";
+import { renderDemoPage } from "./demo.js";
 import { PfadHttpError, PfadRuntime, type PfadStreamEvent } from "./runtime.js";
 import {
   listArtifacts,
@@ -31,6 +32,19 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown): void
   });
   res.end(payload);
 }
+
+function sendHtml(res: http.ServerResponse, status: number, html: string): void {
+  res.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...CORS_HEADERS,
+  });
+  res.end(html);
+}
+
+const DEMO_READONLY =
+  (process.env.PFAD_DEMO_READONLY || "").trim().toLowerCase() === "true" ||
+  (process.env.PFAD_DEMO_READONLY || "").trim() === "1";
 
 async function readBodyBuffer(
   req: http.IncomingMessage,
@@ -70,7 +84,23 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    // GET /health
+    // GET /demo or GET / (Public Web Demo UI for browsers; JSON health if Accept: application/json)
+    const acceptHeader = (req.headers.accept || "").toLowerCase();
+    const wantsJsonOnly =
+      acceptHeader.includes("application/json") && !acceptHeader.includes("text/html");
+    if (method === "GET" && (url.pathname === "/demo" || (url.pathname === "/" && !wantsJsonOnly))) {
+      sendHtml(
+        res,
+        200,
+        renderDemoPage({
+          spriteName: config.spriteName,
+          readOnly: DEMO_READONLY,
+        }),
+      );
+      return;
+    }
+
+    // GET /health (and GET / with Accept: application/json)
     if (method === "GET" && (url.pathname === "/health" || url.pathname === "/")) {
       const info = await runtime.getProvidersInfo(true);
       sendJson(res, 200, {

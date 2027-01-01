@@ -46,7 +46,14 @@ enum ConnectionStatus: Equatable {
 @MainActor
 @Observable
 final class PfadViewModel {
-    static let defaultSpriteURL = "https://pfad-bdfsw.sprites.app"
+    static let defaultSpriteURL: String = {
+        if let envURL = ProcessInfo.processInfo.environment["PFAD_SPRITE_URL"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !envURL.isEmpty {
+            return envURL
+        }
+        return "https://your-sprite.sprites.app"
+    }()
 
     var selectedTab: PfadTab = .today
     var spriteURL: String

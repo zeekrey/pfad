@@ -146,15 +146,17 @@ export function loadConfig(): PfadConfig {
   const screenshotsDir = process.env.PFAD_SCREENSHOTS_DIR || path.join(dataDir, "screenshots");
   const sqlitePath = process.env.PFAD_SQLITE_PATH || path.join(dataDir, "pfad.sqlite");
 
-  const openrouterConnectorId = process.env.PFAD_OPENROUTER_CONNECTOR_ID || "oOCfmSfT8L6BnRPlLAeVpg";
+  const openrouterConnectorId = process.env.PFAD_OPENROUTER_CONNECTOR_ID || "";
   const openaiConnectorId = process.env.PFAD_OPENAI_CONNECTOR_ID || "";
   const anthropicConnectorId = process.env.PFAD_ANTHROPIC_CONNECTOR_ID || "";
-  const deepgramConnectorId = process.env.PFAD_DEEPGRAM_CONNECTOR_ID || "MXEBmiW1xgK0TJrwOgD5_Q";
+  const deepgramConnectorId = process.env.PFAD_DEEPGRAM_CONNECTOR_ID || "";
   const boxConnectorId = process.env.PFAD_BOX_CONNECTOR_ID || "";
 
   const openrouterBaseUrl = stripTrailingSlash(
     process.env.OPENROUTER_BASE_URL ||
-      `http://sprite.internal/v1/gateway/openrouter/${openrouterConnectorId}/v1`,
+      (openrouterConnectorId
+        ? `http://sprite.internal/v1/gateway/openrouter/${openrouterConnectorId}/v1`
+        : ""),
   );
 
   const openaiBaseUrl = stripTrailingSlash(
@@ -173,7 +175,9 @@ export function loadConfig(): PfadConfig {
 
   const deepgramBaseUrl = stripTrailingSlash(
     process.env.DEEPGRAM_BASE_URL ||
-      `http://sprite.internal/v1/gateway/deepgram/${deepgramConnectorId}`,
+      (deepgramConnectorId
+        ? `http://sprite.internal/v1/gateway/deepgram/${deepgramConnectorId}`
+        : ""),
   );
 
   const providerModels: Record<ModelProviderId, ProviderModelDefaults> = {
@@ -318,11 +322,15 @@ export async function probeConnectors(config: PfadConfig): Promise<ProbedConnect
     ): ConnectorStatus => {
       const active = connections.find((c) => matchesConnector(c, provider, id));
       if (active) {
+        const synthesizedGateway = active.id
+          ? `http://sprite.internal/v1/gateway/${provider}/${active.id}`
+          : "";
         const rawUrl =
           active.gateway_base_url ||
           active.gateway_url ||
           active.base_url ||
           active.url ||
+          synthesizedGateway ||
           defaultBaseUrl;
         const normalizedUrl = rawUrl
           ? appendV1
