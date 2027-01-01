@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadConfig, type ModelProviderId } from "./config.js";
 import { renderDemoPage } from "./demo.js";
 import { PfadHttpError, PfadRuntime, type PfadStreamEvent } from "./runtime.js";
@@ -16,6 +17,8 @@ import { transcribeWithDeepgram } from "./transcribe.js";
 
 const config = loadConfig();
 const runtime = new PfadRuntime(config);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ASSETS_DIR = path.resolve(__dirname, "../assets");
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -84,6 +87,23 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    // GET /assets/marble.jpg (Calacatta Gold marble texture shared with Pfad iOS)
+    if (method === "GET" && url.pathname === "/assets/marble.jpg") {
+      const marblePath = path.join(ASSETS_DIR, "marble.jpg");
+      if (!fs.existsSync(marblePath)) {
+        sendJson(res, 404, { error: "Marble asset not found" });
+        return;
+      }
+      const content = fs.readFileSync(marblePath);
+      res.writeHead(200, {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=86400",
+        ...CORS_HEADERS,
+      });
+      res.end(content);
+      return;
+    }
+
     // GET /demo or GET / (Public Web Demo UI for browsers; JSON health if Accept: application/json)
     const acceptHeader = (req.headers.accept || "").toLowerCase();
     const wantsJsonOnly =
